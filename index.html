@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ash · World Map (rings 1–10)</title>
+<style>
+  :root { --bg:#14110e; --panel:#1d1813; --panel2:#251e17; --line:#3a2f24; --text:#ece3d2; --mut:#a99a84; --or:#e8913a; --or2:#f3b46a; --grn:#7fd36a; --blu:#5aa3d8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow:hidden; }
+  #app { display:flex; height:100%; }
+  #panel { width:320px; min-width:320px; height:100%; overflow-y:auto; background:var(--panel); border-right:1px solid var(--line); padding:14px 14px 30px; }
+  body.nopanel #panel { display:none; }
+  h1 { font:700 20px/1.1 Georgia, "Times New Roman", serif; letter-spacing:.06em; margin:0 0 2px; color:var(--or2); }
+  .sub { color:var(--mut); font-size:12px; margin-bottom:12px; }
+  h2 { font:700 12px/1 system-ui, sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--or); margin:18px 0 8px; display:flex; justify-content:space-between; align-items:center; }
+  h2 button { font-size:11px; letter-spacing:0; text-transform:none; }
+  input[type=text], input[type=number], select { background:#0f0c0a; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  button { background:#3a2a1a; color:var(--text); border:1px solid #5a412a; border-radius:6px; padding:6px 10px; font:inherit; cursor:pointer; }
+  button:hover { background:#4a3522; border-color:var(--or); }
+  .seedrow { display:flex; gap:6px; }
+  .seedrow input { flex:1; min-width:0; }
+  .seedrow2 { display:flex; gap:6px; align-items:center; margin-top:6px; color:var(--mut); }
+  #seedinfo { color:var(--mut); font-size:11px; margin-top:6px; }
+  .chk { display:flex; align-items:center; gap:7px; padding:2px 0; cursor:pointer; user-select:none; }
+  .chk input { accent-color:var(--or); margin:0; }
+  .kind canvas { flex:none; }
+  .cnt { margin-left:auto; color:var(--mut); font-size:11px; white-space:nowrap; }
+  .bio { display:flex; align-items:center; gap:7px; padding:2px 4px; border-radius:5px; }
+  .bio.on { background:#3a2a1a; outline:1px solid var(--or); }
+  .bio input[type=color] { width:22px; height:18px; padding:0; border:1px solid #000; border-radius:3px; background:none; cursor:pointer; flex:none; }
+  .bname { cursor:pointer; } .bname:hover { color:var(--or2); text-decoration:underline; }
+  #results .res { padding:5px 6px; border-radius:5px; cursor:pointer; } #results .res:hover { background:var(--panel2); }
+  #results .res span { color:var(--mut); font-size:11px; } #results .none { color:var(--mut); cursor:default; }
+  .gorow { display:flex; gap:6px; margin-top:6px; } .gorow input { width:90px; }
+  #main { position:relative; flex:1; height:100%; }
+  #map { display:block; width:100%; height:100%; cursor:grab; touch-action:none; }
+  #map:active { cursor:grabbing; }
+  .ctrls { position:absolute; top:10px; right:10px; display:flex; flex-direction:column; gap:6px; }
+  .ctrls button { width:36px; height:36px; font-size:18px; padding:0; background:rgba(30,24,18,.9); }
+  #share { position:absolute; top:10px; right:56px; height:36px; background:rgba(30,24,18,.9); }
+  #panelToggle { position:absolute; top:10px; left:10px; height:36px; width:36px; padding:0; background:rgba(30,24,18,.9); font-size:16px; }
+  #hoverbox { position:absolute; left:10px; bottom:10px; background:rgba(20,16,12,.88); border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-width:280px; max-width:380px; pointer-events:none; }
+  #hoverbox:has(#hover:empty) { display:none; }
+  .row { display:flex; justify-content:space-between; gap:12px; font-size:12px; padding:1px 0; }
+  .row span { color:var(--mut); white-space:nowrap; } .row b { font-weight:600; text-align:right; }
+  #sel { display:none; position:absolute; right:10px; top:56px; width:320px; max-height:calc(100% - 120px); overflow:auto; background:rgba(24,19,14,.95); border:1px solid #5a412a; border-radius:10px; padding:12px; }
+  .selname { font:700 17px Georgia, serif; color:var(--or2); }
+  .selkind { font-size:12px; font-weight:600; margin-bottom:4px; }
+  .selinfo { color:var(--text); font-size:12px; margin:4px 0 8px; padding:6px 8px; background:#120e0b; border-radius:6px; }
+  .btnrow { display:flex; gap:6px; margin-top:10px; }
+  #tip { position:absolute; display:none; background:rgba(10,8,6,.92); border:1px solid #5a412a; border-radius:6px; padding:4px 8px; font-size:12px; pointer-events:none; white-space:nowrap; }
+  #scalewrap { position:absolute; right:10px; bottom:12px; text-align:center; color:var(--text); font-size:11px; text-shadow:0 1px 2px #000; }
+  #scalebar { height:6px; border:2px solid #fff; border-top:none; margin:0 auto 2px; }
+  #tiles { position:absolute; right:10px; bottom:42px; color:var(--mut); font-size:11px; text-shadow:0 1px 2px #000; }
+  #busy { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(10,8,6,.55); font:600 16px Georgia, serif; color:var(--or2); }
+  .about { color:var(--mut); font-size:11px; line-height:1.5; }
+  .about b { color:var(--text); }
+  details summary { cursor:pointer; color:var(--or2); }
+  @media (max-width: 760px) { #panel { position:absolute; z-index:5; width:88%; min-width:0; box-shadow:0 0 30px #000; } body:not(.panelopen) #panel { } #hoverbox { min-width:0; max-width:70%; font-size:11px; } #sel { width:auto; left:10px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <h1>ASH · WORLD MAP</h1>
+    <div class="sub">A 2D tester's view of the seeded world: the Trunk, rings 6–10, Branches, biomes and landmarks.</div>
+
+    <h2>Seed</h2>
+    <div class="seedrow"><input id="seed" type="text" value="Yggdrasil" spellcheck="false" aria-label="Seed"><button id="dice" title="Random seed">🎲</button><button id="seedBtn">Generate</button></div>
+    <div class="seedrow2">Generate up to ring <select id="ring"><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>11</option><option>12</option></select></div>
+    <div id="seedinfo"></div>
+
+    <h2>Find</h2>
+    <input id="search" type="text" placeholder="Place, settlement or tradition name" style="width:100%">
+    <div id="results"></div>
+    <div class="gorow"><input id="gx" type="number" placeholder="X (east)"><input id="gz" type="number" placeholder="Z (north)"><button id="goBtn">Go</button></div>
+
+    <h2>Landmarks</h2>
+    <div id="kinds"></div>
+
+    <h2>Layers</h2>
+    <div id="layers"></div>
+
+    <h2>Biomes <button id="resetCols">Reset colours</button></h2>
+    <div class="about" style="margin-bottom:6px">Click a name to highlight its cells; click a swatch to change its colour (kept in this browser).</div>
+    <div id="legend"></div>
+
+    <h2>About</h2>
+    <div class="about">
+      <details><summary>How to read the map</summary>
+      <p>North is up. <b>X</b> runs east, <b>Z</b> north, in metres (1 tile = 1 m), from the centre of the Trunk. Ring <i>n</i>'s outer radius is 250 · φ<sup>n−1</sup>: the Trunk fills rings 1–5 (about 3.4 km across) and ring 10 reaches about 19 km out.</p>
+      <p>Landmark markers appear as you zoom in: seats, wonders and villages first, points of interest last. Hover for details, click to pin and copy a link, drag to pan, scroll or pinch to zoom. The link in the address bar always holds the seed and view, so it can be shared.</p></details>
+      <details><summary>What this is (and isn't)</summary>
+      <p>A JavaScript approximation of Ash's <b>World function v2</b>: golden rings, log-polar biome cells with unlock and fade rings, Void and Mist regions, the 7 + 7 Branch roots with the ring-6 fork, 1/φ² forks, Boughs and their lattice, side branches, twigs and sway, Ash Giants, groves, seam rivers and the landmark spacings from Terrain and Landmarks (points of interest every 250 tiles, districts every 1,000, one landmark per biome cell, wonders per band).</p>
+      <p>It is <b>not bit-exact</b> with the game's Core (which runs in Fixed64): the same seed won't match a Unity world tile for tile. Tradition territories use the Lore Web's proposed bearings and ring ranges. Trunk tunnels are illustrative; their layout isn't designed yet. Numbers are defaults until confirmed.</p></details>
+      <p style="margin-top:8px">Ash and mAsh © Sacred Roots Studios.</p>
+    </div>
+  </aside>
+  <main id="main">
+    <canvas id="map"></canvas>
+    <button id="panelToggle" title="Show or hide the panel">☰</button>
+    <button id="share" title="Copy a link to this view">Share view</button>
+    <div class="ctrls"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zhome" title="Whole world" style="font-size:14px">⌂</button></div>
+    <div id="sel"></div>
+    <div id="hoverbox"><div id="hover"></div></div>
+    <div id="tip"></div>
+    <div id="tiles"></div>
+    <div id="scalewrap"><div id="scalebar"></div><span id="scale"></span></div>
+    <div id="busy">Growing the world tree…</div>
+  </main>
+</div>
+<script id="core-src">
+// ===== Ash world core: an approximation of World function v2 (shared by the page and its render workers) =====
+// Not bit-exact with SeededRPG.Core (which uses Fixed64); it follows the same rules and defaults.
+var AshCore = (function () {
+  'use strict';
+  var PHI = (1 + Math.sqrt(5)) / 2, LNPHI = Math.log(PHI), TAU = Math.PI * 2, R0 = 250, K = 3, DEG = 180 / Math.PI;
+  var RAD = [0];
+  for (var n = 1; n <= 27; n++) RAD[n] = R0 * Math.pow(PHI, n - 1);
+
+  function ringOf(d) { for (var n = 1; n <= 26; n++) { if (d <= RAD[n]) return n; } return 27; }
+  function uOf(d) { var n = ringOf(d); return n - 1 + (d - RAD[n - 1]) / (RAD[n] - RAD[n - 1]); }
+  function dOfU(u) { var n = Math.floor(u) + 1; if (n < 1) n = 1; if (n > 27) n = 27; return RAD[n - 1] + (u - (n - 1)) * (RAD[n] - RAD[n - 1]); }
+
+  // SquirrelNoise5 (Squirrel Eiserloh), 32-bit
+  function sq5(p, seed) {
+    var m = Math.imul(p | 0, 0xd2a80a3f);
+    m = (m + (seed | 0)) | 0; m ^= m >>> 9;
+    m = (m + 0xa884f197) | 0; m ^= m >>> 11;
+    m = Math.imul(m, 0x6c736f4b); m ^= m >>> 13;
+    m = (m + 0xb79f3abb) | 0; m ^= m >>> 15;
+    m = Math.imul(m, 0x1b56c4f5); m ^= m >>> 17;
+    return m >>> 0;
+  }
+  function h3(a, b, c, s) { return sq5(((a | 0) + Math.imul(b | 0, 198491317) + Math.imul(c | 0, 6542989)) | 0, s); }
+  function f3(a, b, c, s) { return h3(a, b, c, s) / 4294967296; }
+  function chan(seed, ch) { return sq5(ch * 7919 + 13, seed >>> 0); }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function vn2(x, y, s) {
+    var xi = Math.floor(x), yi = Math.floor(y), u = smooth(x - xi), v = smooth(y - yi);
+    var a = f3(xi, yi, 0, s), b = f3(xi + 1, yi, 0, s), c = f3(xi, yi + 1, 0, s), d = f3(xi + 1, yi + 1, 0, s);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function fbm2(x, y, s, o) { var t = 0, amp = 0.5, f = 1, nm = 0; for (var i = 0; i < o; i++) { t += amp * vn2(x * f, y * f, (s + i * 1013) | 0); nm += amp; amp *= 0.5; f *= 2.03; } return t / nm; }
+  function vn3(x, y, z, s) {
+    var xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), u = smooth(x - xi), v = smooth(y - yi), w = smooth(z - zi);
+    function L(a, b, t) { return a + (b - a) * t; }
+    var c00 = L(f3(xi, yi, zi, s), f3(xi + 1, yi, zi, s), u), c10 = L(f3(xi, yi + 1, zi, s), f3(xi + 1, yi + 1, zi, s), u);
+    var c01 = L(f3(xi, yi, zi + 1, s), f3(xi + 1, yi, zi + 1, s), u), c11 = L(f3(xi, yi + 1, zi + 1, s), f3(xi + 1, yi + 1, zi + 1, s), u);
+    return L(L(c00, c10, v), L(c01, c11, v), w);
+  }
+  function fbm3(x, y, z, s, o) { var t = 0, amp = 0.5, f = 1, nm = 0; for (var i = 0; i < o; i++) { t += amp * vn3(x * f, y * f, z * f, (s + i * 1013) | 0); nm += amp; amp *= 0.5; f *= 2.03; } return t / nm; }
+  function stretch(v, k) { return clamp01((v - 0.5) * k + 0.5); }
+
+  // ---- Biome Sheet roster (27 surface biomes). kind: c climate, m mountain, g magic (high ley). liq: liquid-surface biome ----
+  var BIOMES = [
+    ['Barrow Meadow', 6, 13, 55, 45, 'c', '', '#a7b86d', 'Elf-ring', 'Holy Water (pools)'],
+    ['Birchwood', 6, 15, 40, 60, 'c', '', '#b9c78a', 'Huldra Spring', 'Holy Water (pools)'],
+    ['Fjord Shallows', 6, 19, 40, 90, 'c', 'low', '#4c8aa3', 'Whalefall Strand', 'Brine (baseline)', 1],
+    ['Sveppwood', 6, 17, 55, 80, 'c', '', '#8c74a8', 'Sporefall Glade', ''],
+    ['Pinewood', 6, 17, 25, 40, 'c', '', '#4a7350', 'Resin Hollow', ''],
+    ['Moss Bog', 8, 19, 35, 95, 'c', '', '#5f6e3c', 'Wisp Hollow', 'Mire-black'],
+    ['Myrkviðr', 8, 21, 45, 70, 'c', 'dark', '#33452f', 'Hanging Tree', ''],
+    ['Ochre Downs', 8, 19, 75, 25, 'c', '', '#c8a04f', 'Chalk Figure', ''],
+    ['Greyfell', 8, 17, 50, 65, 'm', 'high', '#8e908b', 'Crystal Pool', 'Fresh water (rivers)'],
+    ['Spruce Taiga', 8, 23, 20, 70, 'c', '', '#2f5548', 'Beaver Lake', 'Fresh water (muskeg)'],
+    ["Mímir's Mere", 8, 25, 30, 80, 'c', '', '#3c6c8e', "Mímir's Head", "Mímir's Water", 1],
+    ['Jotun Highlands', 10, 23, 20, 30, 'c', 'high', '#7f8a96', "Giant's Hearth", ''],
+    ['Lindworm Fens', 10, 21, 75, 90, 'c', '', '#4b7d47', 'Lindworm Wallow', 'Fresh water (baseline)'],
+    ['Frostmark Glacier', 10, 25, 5, 50, 'c', '', '#dce8ee', 'Frost Geyser', 'Rimewater'],
+    ['Tundra', 10, 25, 10, 35, 'c', '', '#a6a787', 'Pingo Field', ''],
+    ['Alfheim Glade', 12, 21, 55, 55, 'g', 'highley', '#e3dc9c', 'Sunwell', 'Liquid light (microbiome)'],
+    ['Ironwood', 12, 23, 50, 20, 'c', 'lowley', '#5d5a55', 'Verdigris Seep', ''],
+    ['Spore Barrens', 12, 23, 65, 15, 'c', '', '#b7a48a', 'Fallen Giant', ''],
+    ['Badlands', 12, 23, 75, 12, 'c', '', '#b2673c', 'Bone Bed', ''],
+    ['Valkyr Heights', 14, 25, 20, 45, 'c', 'high', '#9cadc6', 'Fulgurite Field', ''],
+    ['Dvergr Holds', 14, 23, 25, 25, 'm', 'high', '#5a6072', 'Sealed Treasury', 'Fresh water (cisterns)'],
+    ['Glimmerwood', 16, 25, 45, 85, 'g', 'highley', '#4a78a6', 'Lantern Grove', ''],
+    ['Salt Flats', 16, 25, 85, 5, 'c', '', '#e9e8e0', 'Brine Pools', 'Brine (pools)'],
+    ['Nifl Rime Wastes', 18, 25, 5, 85, 'c', '', '#b6d0d6', 'Élivágar Springs', 'Eitr'],
+    ['Surtsfell', 18, 25, 90, 10, 'm', 'high', '#3c3030', 'Obsidian Mirror Hall', 'Magma'],
+    ['Muspel Ember Fields', 20, 25, 98, 5, 'c', '', '#8a3019', 'Glass Garden', 'Magma'],
+    ['Canopy Crown', 24, 25, 55, 60, 'g', 'highley', '#7fbe5a', 'Hunangfall', 'Honeydew (microbiome)']
+  ].map(function (r, i) { return { i: i, name: r[0], un: r[1], fa: r[2], T: r[3], M: r[4], kind: r[5], aff: r[6], col: r[7], micro: r[8], liq: r[9], water: !!r[10] }; });
+
+  function bdist(Tc, Mc, F, b, n) {
+    var dT = Tc - b.T, dM = Mc - b.M, e = 0;
+    if (b.aff === 'high') e = 25 * (1 - F.E); else if (b.aff === 'low') e = 25 * F.E;
+    else if (b.aff === 'highley') e = 25 * (1 - F.L); else if (b.aff === 'lowley') e = 25 * F.L;
+    var d = dT * dT + dM * dM + e * e, w = 1;
+    if (n > b.fa - 4) w *= 1 + 0.5 * (n - (b.fa - 4)) / 4;   // fade weighting
+    if (n < b.un + 2) w *= 0.8;                             // frontier bonus during the first band
+    return d * w * w;
+  }
+  function assign(n, F) {
+    var t = clamp01((n - 6) / 19), lo = 10 - 10 * t, hi = 90 + 10 * t;
+    var Tc = lo + (hi - lo) * F.T, Mc = lo + (hi - lo) * F.M;
+    function pick(kind) {
+      var best = -1, bd = 1e18;
+      for (var i = 0; i < BIOMES.length; i++) {
+        var b = BIOMES[i]; if (b.kind !== kind || n < b.un || n > b.fa) continue;
+        var d = bdist(Tc, Mc, F, b, n); if (d < bd) { bd = d; best = i; }
+      }
+      return best;
+    }
+    var r;
+    if (F.E > 0.8) { r = pick('m'); if (r >= 0) return r; }
+    if (F.L > 0.8) { r = pick('g'); if (r >= 0) return r; }
+    r = pick('c'); return r >= 0 ? r : 0;
+  }
+
+  // ---- World ----
+  function World(seed, maxRing, trads) {
+    this.seed = seed >>> 0; this.maxRing = maxRing; this.trads = trads || [];
+    this.sCell = chan(seed, 1); this.sReg = chan(seed, 2); this.sT = chan(seed, 3); this.sM = chan(seed, 4);
+    this.sE = chan(seed, 5); this.sL = chan(seed, 6); this.sMic = chan(seed, 7); this.sRiv = chan(seed, 8);
+    this.sH = chan(seed, 9); this.sTer = chan(seed, 11);
+    this.cells = new Map(); this.regs = new Map(); this.bands = [];
+    this.nr = {}; // scratch
+  }
+  World.prototype.band = function (b) {
+    var B = this.bands[b]; if (B) return B;
+    var k = K * Math.pow(PHI, b), kR = k / 3;
+    B = { k: k, M: Math.round(k * TAU / LNPHI), lo: (5 + 2 * b) * k, hi: (7 + 2 * b) * k, kR: kR, MR: Math.max(3, Math.round(kR * TAU / LNPHI)), rlo: (5 + 2 * b) * kR, rhi: (7 + 2 * b) * kR };
+    B.ia0 = Math.floor(B.lo); B.ia1 = Math.ceil(B.hi) - 1; B.ra0 = Math.floor(B.rlo); B.ra1 = Math.ceil(B.rhi) - 1;
+    this.bands[b] = B; return B;
+  };
+  World.prototype.fields = function (u, th) {
+    var s = K * Math.pow(PHI, (u - 5) / 2), cx = Math.sin(th), cy = Math.cos(th);
+    var X = cx * 0.83 * s, Y = cy * 0.83 * s, Z = 0.8 * s / LNPHI;
+    return {
+      T: stretch(fbm3(X, Y, Z, this.sT, 3), 2.3), M: stretch(fbm3(X + 31.7, Y - 11.3, Z, this.sM, 3), 2.3),
+      E: stretch(fbm3(X * 1.6, Y * 1.6, Z * 1.6, this.sE, 3), 1.9), L: stretch(fbm3(X * 1.3, Y * 1.3, Z * 1.3, this.sL, 3), 2.2)
+    };
+  };
+  World.prototype.cell = function (beta, ia, ibr) {
+    var B = this.band(beta), ib = ((ibr % B.M) + B.M) % B.M, key = beta * 1e10 + ia * 1e5 + ib, c = this.cells.get(key);
+    if (c) return c;
+    var s = this.sCell, a = ia + 0.12 + 0.76 * f3(ia, ib, beta * 2, s), b = ib + 0.12 + 0.76 * f3(ia, ib, beta * 2 + 1, s);
+    if (a < B.lo + 1e-3) a = B.lo + 1e-3; if (a > B.hi - 1e-3) a = B.hi - 1e-3;
+    var u = a / B.k, th = b / B.M * TAU, d = dOfU(u), n = Math.floor(u) + 1, F = this.fields(u, th);
+    c = { beta: beta, ia: ia, ib: ib, a: a, b: b, u: u, n: n, th: th, d: d, x: d * Math.sin(th), z: d * Math.cos(th), bi: assign(n, F),
+      E: F.E, T: F.T, M: F.M, L: F.L, micro: f3(ia, ib, beta * 2 + 5, this.sMic) < 0.12, id: (beta * 7340033 + ia * 65599 + ib) | 0 };
+    this.cells.set(key, c); return c;
+  };
+  World.prototype.near = function (beta, a, b, res) {
+    var B = this.band(beta), ia0 = Math.floor(a), ib0 = Math.floor(b), d1 = 1e9, d2 = 1e9, c1 = null, c2 = null, b1 = 0, b2 = 0;
+    for (var di = -1; di <= 1; di++) {
+      var ia = ia0 + di; if (ia < B.ia0 || ia > B.ia1) continue;
+      for (var dj = -1; dj <= 1; dj++) {
+        var ibr = ib0 + dj, c = this.cell(beta, ia, ibr), cb = c.b - c.ib + ibr, dx = a - c.a, dy = b - cb, dd = dx * dx + dy * dy;
+        if (dd < d1) { d2 = d1; c2 = c1; b2 = b1; d1 = dd; c1 = c; b1 = cb; } else if (dd < d2) { d2 = dd; c2 = c; b2 = cb; }
+      }
+    }
+    res.c1 = c1; res.c2 = c2; res.d1 = d1; res.d2 = d2; res.b1 = b1; res.b2 = b2; return res;
+  };
+  function pVoid(n) { return n >= 8 ? Math.min(0.18, 0.03 + 0.01 * (n - 8)) : 0; }
+  function pMist(n) { return n >= 10 ? Math.min(0.12, 0.03 + 0.007 * (n - 10)) : 0; }
+  World.prototype.region = function (beta, ia, ibr) {
+    var B = this.band(beta), ib = ((ibr % B.MR) + B.MR) % B.MR, key = beta * 1e10 + ia * 1e5 + ib, r = this.regs.get(key);
+    if (r) return r;
+    var s = this.sReg, a = ia + 0.12 + 0.76 * f3(ia, ib, beta * 2, s), b = ib + 0.12 + 0.76 * f3(ia, ib, beta * 2 + 1, s);
+    if (a < B.rlo + 1e-3) a = B.rlo + 1e-3; if (a > B.rhi - 1e-3) a = B.rhi - 1e-3;
+    var u = a / B.kR, n = Math.floor(u) + 1, roll = f3(ia, ib, beta * 2 + 9, s), pv = pVoid(n), pm = pMist(n);
+    r = { a: a, b: b, ib: ib, t: roll < pv ? 1 : roll < pv + pm ? 2 : 0 };
+    this.regs.set(key, r); return r;
+  };
+  // 0 land, 1 void, 2 mist, 4 void rim
+  World.prototype.regionType = function (beta, u, th) {
+    var B = this.band(beta), a = u * B.kR, b = th / TAU * B.MR, ia0 = Math.floor(a), ib0 = Math.floor(b);
+    var R = [], RB = [], RD = [], bi = -1, bd = 1e9, i;
+    for (var di = -1; di <= 1; di++) {
+      var ia = ia0 + di; if (ia < B.ra0 || ia > B.ra1) continue;
+      for (var dj = -1; dj <= 1; dj++) {
+        var ibr = ib0 + dj, r = this.region(beta, ia, ibr), rb = r.b - r.ib + ibr, dx = a - r.a, dy = b - rb, dd = dx * dx + dy * dy;
+        R.push(r); RB.push(rb); RD.push(dd); if (dd < bd) { bd = dd; bi = R.length - 1; }
+      }
+    }
+    if (bi < 0) return 0;
+    var best = R[bi], bx = best.a, by = RB[bi], any = false;
+    for (i = 0; i < R.length; i++) if (R[i].t === 1) { any = true; break; }
+    if (best.t === 1) {
+      for (i = 0; i < R.length; i++) {
+        if (R[i].t === 1) continue;
+        var dl = Math.hypot(R[i].a - bx, RB[i] - by); if (dl > 0 && (RD[i] - bd) / (2 * dl) < 0.035) return 4;
+      }
+      return 1;
+    }
+    if (any) {
+      for (i = 0; i < R.length; i++) {
+        if (R[i].t !== 1) continue;
+        var dv = Math.hypot(R[i].a - bx, RB[i] - by); if (dv > 0 && (RD[i] - bd) / (2 * dv) < 0.14) return 2;
+      }
+    }
+    return best.t;
+  };
+  // Tradition territory: nearest bearing within the tradition's half and ring band (Lore Web proposals)
+  World.prototype.territory = function (u, brgDeg, x, z) {
+    var n = Math.floor(u) + 1, north = z >= 0 ? 'n' : 's', wob = (fbm2(x / 2600, z / 2600, this.sTer, 2) - 0.5) * 16;
+    var best = null, bd = 1e9, sd = 1e9, T = this.trads, b = brgDeg + wob;
+    for (var i = 0; i < T.length; i++) {
+      var t = T[i]; if (t.half !== north || n < t.rf || n > t.rt) continue;
+      var da = Math.abs(((b - t.brg) % 360 + 540) % 360 - 180);
+      if (da < bd) { sd = bd; bd = da; best = t; } else if (da < sd) sd = da;
+    }
+    if (!best || bd > 26) return null;
+    return { t: best, da: bd, gap: Math.min(sd, 26) - bd };
+  };
+  World.prototype.locate = function (x, z) {
+    var d = Math.sqrt(x * x + z * z), th = Math.atan2(x, z); if (th < 0) th += TAU;
+    var u = uOf(d), n = Math.floor(u) + 1;
+    return { x: x, z: z, d: d, th: th, brg: th * DEG, u: u, n: n, beta: n >= 6 ? (n - 6) >> 1 : -1 };
+  };
+  // Full query for the page (allocates; not for per-pixel use)
+  World.prototype.sample = function (x, z) {
+    var L = this.locate(x, z);
+    L.zone = L.d > RAD[this.maxRing] ? 'outside' : L.d <= RAD[1] ? 'core' : L.n <= 5 ? 'trunk' : 'land';
+    if (L.zone !== 'land') return L;
+    var B = this.band(L.beta);
+    L.reg = this.regionType(L.beta, L.u, L.th);
+    var nr = this.near(L.beta, L.u * B.k, L.th / TAU * B.M, {});
+    L.cell = nr.c1; L.cell2 = nr.c2; L.biome = BIOMES[nr.c1.bi];
+    L.inMicro = nr.c1.micro && Math.sqrt(nr.d1) < 0.17;
+    var unitM = (RAD[L.n] - RAD[L.n - 1]) / B.k;
+    if (nr.c2) {
+      var dl = Math.hypot(nr.c2.a - nr.c1.a, nr.b2 - nr.b1); L.seamM = dl > 0 ? (nr.d2 - nr.d1) / (2 * dl) * unitM : 1e9;
+      var rv = this.river(nr.c1, nr.c2); L.river = rv > 0 && L.seamM < rv; L.riverHW = rv; L.nearRiver = rv > 0 ? L.seamM - rv : 1e9;
+    }
+    L.terr = this.territory(L.u, L.brg, x, z);
+    return L;
+  };
+  // Seam rivers: a seam carries a river by a seeded roll weighted by moisture; returns half width in metres or 0
+  World.prototype.river = function (c1, c2) {
+    var lo = Math.min(c1.id, c2.id), hi = Math.max(c1.id, c2.id), s = this.sRiv;
+    if (BIOMES[c1.bi].water && BIOMES[c2.bi].water) return 0;
+    var p = 0.10 + 0.22 * ((c1.M + c2.M) / 2);
+    if (f3(lo, hi, 77, s) >= p) return 0;
+    return 4 + 6 * f3(lo, hi, 78, s);
+  };
+  World.prototype.height = function (x, z) { return fbm2(x / 380, z / 380, this.sH, 3); };
+
+  // ---- per-tile raster (runs in workers) ----
+  function renderTile(W, o, L, tx, ty, buf) {
+    var s = Math.pow(2, L), N = 256, maxR = RAD[W.maxRing], RT = RAD[5], R1 = RAD[1], p = 0, nr = {}, sH = W.sH, e = Math.max(s, 3);
+    var cols = o.cols, mcols = o.mcols;
+    for (var py = 0; py < N; py++) {
+      var z = -((ty * N + py + 0.5) * s);
+      for (var px = 0; px < N; px++, p += 4) {
+        var x = (tx * N + px + 0.5) * s, d = Math.sqrt(x * x + z * z), r, g, b, k;
+        if (d > maxR) {
+          r = 11; g = 12; b = 16; var ed = (d - maxR) / (30 * s + 80);
+          if (ed < 1) { k = (1 - ed) * (1 - ed); r += 40 * k; g += 34 * k; b += 26 * k; }
+          if (f3(Math.floor(x / s), Math.floor(z / s), 5, sH) > 0.9985) { r = g = b = 120; }
+        } else if (d <= RT) {
+          var grain = 0.93 + 0.07 * Math.sin(d / 5.5 + 4 * vn2(x / 90, z / 90, sH));
+          if (d <= R1) { r = 60; g = 39; b = 23; k = (0.85 + 0.25 * vn2(x / 11, z / 11, sH + 3)) * grain; }
+          else { r = 128; g = 88; b = 52; k = grain * (0.92 + 0.1 * vn2(x / 30, z / 30, sH + 5)); }
+          for (var q = 1; q <= 5; q++) if (Math.abs(d - RAD[q]) < Math.max(1.6 * s, 3)) { r = 72; g = 47; b = 27; k = 1; }
+          r *= k; g *= k; b *= k;
+        } else {
+          var th = Math.atan2(x, z); if (th < 0) th += TAU;
+          var u = uOf(d), n = Math.floor(u) + 1, beta = (n - 6) >> 1, B = W.band(beta);
+          var reg = o.vm ? W.regionType(beta, u, th) : 0;
+          if (reg === 1 || reg === 4) {
+            if (reg === 4) { r = 58; g = 34; b = 92; }
+            else {
+              r = 8; g = 7; b = 15;
+              var st = f3(Math.floor(x / (3 * s + 5)), Math.floor(z / (3 * s + 5)), 9, sH);
+              if (st > 0.994) { k = (st - 0.994) / 0.006; r = 120 + 120 * k; g = 110 + 110 * k; b = 170 + 85 * k; }
+            }
+          } else if (reg === 2) {
+            k = 0.86 + 0.2 * fbm2(x / 160, z / 160, sH + 7, 2); r = 168 * k; g = 177 * k; b = 194 * k;
+          } else {
+            W.near(beta, u * B.k, th / TAU * B.M, nr);
+            var c1 = nr.c1, bio = BIOMES[c1.bi], col = cols[c1.bi];
+            if (c1.micro && Math.sqrt(nr.d1) < 0.13 + 0.08 * vn2(x / 60, z / 60, sH + 11)) col = mcols[c1.bi];
+            r = col[0]; g = col[1]; b = col[2];
+            if (o.hill) {
+              var h1 = W.height(x, z), h2 = W.height(x + e, z + e), amp = bio.kind === 'm' || bio.aff === 'high' ? 0.5 : 0.18;
+              if (bio.water) { k = 0.95 + 0.08 * Math.sin((x + z) / 9 + 6 * h1); }
+              else {
+                k = 1 - amp / 2 + amp * h1;
+                var q1 = Math.floor(h1 * 9), q2 = Math.floor(h2 * 9);
+                if (q1 > q2) k *= 1.1; else if (q1 < q2) k *= 0.82;
+              }
+              r *= k; g *= k; b *= k;
+            }
+            if (nr.c2 && (o.riv || o.bord)) {
+              var dl = Math.hypot(nr.c2.a - c1.a, nr.b2 - nr.b1), unitM = (RAD[n] - RAD[n - 1]) / B.k;
+              var seamM = dl > 0 ? (nr.d2 - nr.d1) / (2 * dl) * unitM : 1e9;
+              if (o.riv) {
+                var hw = W.river(c1, nr.c2);
+                if (hw > 0 && seamM < Math.max(hw, 0.6 * s)) { r = 52; g = 104; b = 146; }
+                else if (hw > 0 && seamM < hw + 6) { r *= 0.85; g *= 0.9; b *= 0.85; }
+              }
+              if (o.bord && seamM < 0.7 * s) { r *= 0.72; g *= 0.72; b *= 0.72; }
+            }
+            if (o.hl >= 0 && c1.bi !== o.hl) { var gy = (r + g + b) / 3; r = gy * 0.35; g = gy * 0.35; b = gy * 0.38; }
+          }
+          if (o.ter && reg !== 1 && reg !== 4) {
+            var T = W.territory(u, th * DEG, x, z);
+            if (T) {
+              var tc = o.terCols[T.t.idx];
+              if (T.gap * (Math.PI / 180) * d < 1.1 * s) { r = tc[0] * 0.6; g = tc[1] * 0.6; b = tc[2] * 0.6; }
+              else { r = r * 0.78 + tc[0] * 0.22; g = g * 0.78 + tc[1] * 0.22; b = b * 0.78 + tc[2] * 0.22; }
+            }
+          }
+        }
+        buf[p] = r; buf[p + 1] = g; buf[p + 2] = b; buf[p + 3] = 255;
+      }
+    }
+  }
+
+  // ---- Old Norse place names (deterministic) ----
+  var NP = ['Hrafn', 'Ulfs', 'Grjót', 'Ask', 'Eik', 'Svart', 'Hvít', 'Kald', 'Heit', 'Rauð', 'Stein', 'Berg', 'Sól', 'Mána', 'Draug', 'Álf', 'Dverg', 'Orms',
+    'Hauk', 'Bjarnar', 'Refs', 'Hjart', 'Gull', 'Silfr', 'Járn', 'Reyni', 'Ýr', 'Lyng', 'Sval', 'Djúp', 'Há', 'Lang', 'Breið', 'Vinds', 'Þoku', 'Rúna',
+    'Óðins', 'Freys', 'Sigr', 'Gnúp', 'Skjald', 'Varð', 'Kráku', 'Ægis', 'Viðar', 'Hamars', 'Fálka', 'Úlfhéðins', 'Grá', 'Myrk'];
+  var NPB = { 'Barrow Meadow': ['Hauga', 'Grafar', 'Vall'], 'Birchwood': ['Birki', 'Hvít'], 'Fjord Shallows': ['Sæ', 'Hval', 'Vík'], 'Sveppwood': ['Svepp', 'Gró'],
+    'Pinewood': ['Furu', 'Tjöru'], 'Moss Bog': ['Mosa', 'Mýr', 'Fúa'], 'Myrkviðr': ['Myrk', 'Skugga'], 'Ochre Downs': ['Rauð', 'Sól', 'Krít'],
+    'Greyfell': ['Grjót', 'Grá', 'Kristal'], 'Spruce Taiga': ['Gren', 'Bjór'], "Mímir's Mere": ['Mímis', 'Brunn'], 'Jotun Highlands': ['Jötun', 'Risa'],
+    'Lindworm Fens': ['Linn', 'Orms'], 'Frostmark Glacier': ['Ís', 'Snæ', 'Hrím'], 'Tundra': ['Freð', 'Kald', 'Heiða'] };
+  var SUF = { forest: ['holt', 'skógr', 'lundr', 'viðr'], open: ['vellir', 'dalr', 'heiðr', 'völlr'], water: ['vatn', 'nes', 'vík', 'ey'], bog: ['mýrr', 'fen', 'kelda'],
+    mountain: ['fell', 'berg', 'tindr', 'gnúpr', 'hamarr', 'egg', 'kambr'], cold: ['jökull', 'heiðr', 'hjarn'], barrow: ['haugr', 'vellir'],
+    settle: ['bær', 'staðir', 'garðr', 'heimr', 'by'], dungeon: ['haugr', 'hellir', 'gröf'], river: ['á'] };
+  var BSUF = { 'Barrow Meadow': 'barrow', 'Birchwood': 'forest', 'Fjord Shallows': 'water', 'Sveppwood': 'forest', 'Pinewood': 'forest', 'Moss Bog': 'bog',
+    'Myrkviðr': 'forest', 'Ochre Downs': 'open', 'Greyfell': 'mountain', 'Spruce Taiga': 'forest', "Mímir's Mere": 'water', 'Jotun Highlands': 'mountain',
+    'Lindworm Fens': 'bog', 'Frostmark Glacier': 'cold', 'Tundra': 'cold' };
+  function placeName(seed, a, b, biomeName, feature) {
+    var h = h3(a, b, 4242, seed), first, list = NPB[biomeName];
+    if (list && (h & 7) < 2) first = list[(h >>> 3) % list.length]; else first = NP[(h >>> 3) % NP.length];
+    var sl = SUF[feature || BSUF[biomeName] || 'open'], suf = sl[(h >>> 11) % sl.length];
+    return first + suf;
+  }
+
+  return { PHI: PHI, TAU: TAU, DEG: DEG, RAD: RAD, BIOMES: BIOMES, World: World, renderTile: renderTile, sq5: sq5, h3: h3, f3: f3, chan: chan,
+    vn2: vn2, fbm2: fbm2, uOf: uOf, dOfU: dOfU, ringOf: ringOf, placeName: placeName };
+})();
+</script>
+<script>
+// ===== Ash world generation for the map page: Branches, Bridges, Ash Giants, groves, Trunk tunnels, landmarks =====
+var AshGen = (function (C) {
+  'use strict';
+  var RAD = C.RAD, TAU = C.TAU, PHI = C.PHI, f3 = C.f3, DEG = C.DEG;
+  var WIDTH = { major: 28, minor: 28, bough: 18, side: 10, twig: 4 };
+  var SWAY = { major: [28, 600, 900], minor: [28, 600, 900], bough: [27, 300, 450], side: [20, 120, 200], twig: [8, 120, 200] };
+
+  function hermite(x0, z0, tx0, tz0, x1, z1, tx1, tz1, nseg) {
+    var pts = [];
+    for (var i = 0; i <= nseg; i++) {
+      var t = i / nseg, t2 = t * t, t3 = t2 * t, h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
+      pts.push(h00 * x0 + h10 * tx0 + h01 * x1 + h11 * tx1, h00 * z0 + h10 * tz0 + h01 * z1 + h11 * tz1);
+    }
+    return pts;
+  }
+  // sideways sway with an envelope that is zero at both ends, so forks and junctions stay joined
+  function sway(pts, A, lam, ph) {
+    var n = pts.length / 2, out = pts.slice(), s = 0, total = 0, i;
+    for (i = 1; i < n; i++) total += Math.hypot(pts[2 * i] - pts[2 * i - 2], pts[2 * i + 1] - pts[2 * i - 1]);
+    if (total <= 0) return out;
+    for (i = 0; i < n; i++) {
+      if (i > 0) s += Math.hypot(pts[2 * i] - pts[2 * i - 2], pts[2 * i + 1] - pts[2 * i - 1]);
+      var a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = pts[2 * b] - pts[2 * a], dz = pts[2 * b + 1] - pts[2 * a + 1], l = Math.hypot(dx, dz) || 1;
+      var t = s / total, env = Math.min(1, t * 5, (1 - t) * 5), off = A * env * Math.sin(TAU * s / lam + ph);
+      out[2 * i] += (-dz / l) * off; out[2 * i + 1] += (dx / l) * off;
+    }
+    return out;
+  }
+  function bbox(pts, pad) {
+    var x0 = 1e18, z0 = 1e18, x1 = -1e18, z1 = -1e18;
+    for (var i = 0; i < pts.length; i += 2) { if (pts[i] < x0) x0 = pts[i]; if (pts[i] > x1) x1 = pts[i]; if (pts[i + 1] < z0) z0 = pts[i + 1]; if (pts[i + 1] > z1) z1 = pts[i + 1]; }
+    return [x0 - pad, z0 - pad, x1 + pad, z1 + pad];
+  }
+  function segInter(ax, az, bx, bz, cx, cz, dx, dz) {
+    var rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz, den = rx * sz - rz * sx;
+    if (Math.abs(den) < 1e-9) return -1;
+    var t = ((cx - ax) * sz - (cz - az) * sx) / den, u = ((cx - ax) * rz - (cz - az) * rx) / den;
+    return (t >= 0 && t <= 1 && u >= 0 && u <= 1) ? t : -1;
+  }
+  function distSeg(px, pz, ax, az, bx, bz) {
+    var dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = l2 > 0 ? ((px - ax) * dx + (pz - az) * dz) / l2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t; var qx = ax + t * dx - px, qz = az + t * dz - pz; return Math.sqrt(qx * qx + qz * qz);
+  }
+
+  function Grid(cell) { this.c = cell; this.m = new Map(); }
+  Grid.prototype.key = function (gx, gz) { return gx * 1000003 + gz; };
+  Grid.prototype.addPiece = function (pi, piece) {
+    var p = piece.pts, c = this.c;
+    for (var i = 0; i + 3 < p.length; i += 2) {
+      var x0 = Math.floor(Math.min(p[i], p[i + 2]) / c), x1 = Math.floor(Math.max(p[i], p[i + 2]) / c);
+      var z0 = Math.floor(Math.min(p[i + 1], p[i + 3]) / c), z1 = Math.floor(Math.max(p[i + 1], p[i + 3]) / c);
+      for (var gx = x0; gx <= x1; gx++) for (var gz = z0; gz <= z1; gz++) {
+        var k = this.key(gx, gz), a = this.m.get(k); if (!a) { a = []; this.m.set(k, a); } a.push(pi, i);
+      }
+    }
+  };
+  Grid.prototype.cellsAround = function (x, z, r) {
+    var c = this.c, out = [], x0 = Math.floor((x - r) / c), x1 = Math.floor((x + r) / c), z0 = Math.floor((z - r) / c), z1 = Math.floor((z + r) / c);
+    for (var gx = x0; gx <= x1; gx++) for (var gz = z0; gz <= z1; gz++) { var a = this.m.get(this.key(gx, gz)); if (a) out.push(a); }
+    return out;
+  };
+
+  function generate(W, progress) {
+    var seed = W.seed, sd = C.chan(seed, 20), maxR = RAD[W.maxRing], maxRing = W.maxRing;
+    function rnd(a, b, c) { return f3(a, b, c, sd); }
+    var pieces = [], groves = [], tips = [], uid = 0, boughCands = [];
+    var off = rnd(1, 2, 3) * TAU, seam = Math.floor(rnd(4, 5, 6) * 7) % 7;
+
+    function addPiece(size, ptsRaw, lin, n, parent) {
+      var sw = SWAY[size], pts = sway(ptsRaw, sw[0], lin.lam, lin.ph);
+      var pc = { size: size, w: WIDTH[size], pts: pts, n: n, bb: bbox(pts, WIDTH[size]), parent: parent == null ? -1 : parent, id: pieces.length };
+      pieces.push(pc); return pc;
+    }
+    function polarPt(r, th) { return [r * Math.sin(th), r * Math.cos(th)]; }
+
+    // --- roots: 7 major + 7 minor from the start of ring 4, straight to the Trunk edge ---
+    for (var j = 0; j < 14; j++) {
+      var major = j % 2 === 0, idx = j >> 1, th = off + j * TAU / 14;
+      var endRing = major ? 99 : ((((idx - seam) % 7 + 7) % 7) % 2 === 0 ? 6 : 9);
+      var t = { id: uid++, size: major ? 'major' : 'minor', th: th, lo: th - TAU / 28, hi: th + TAU / 28, endRing: endRing,
+        lin: { lam: 600 + 300 * rnd(j, 7, 1), ph: rnd(j, 7, 2) * TAU }, alt: rnd(j, 7, 3) < 0.5 ? 1 : -1 };
+      var a0 = polarPt(RAD[3], th), a1 = polarPt(RAD[5], th);
+      addPiece(t.size, hermite(a0[0], a0[1], a1[0] - a0[0], a1[1] - a0[1], a1[0], a1[1], a1[0] - a0[0], a1[1] - a0[1], 24), t.lin, 4, null);
+      tips.push(t);
+    }
+    // --- rings 6..max: fork at ring 6 (65°), then 1/φ² at the start of every odd ring ---
+    for (var n = 6; n <= maxRing; n++) {
+      var next = [], r0 = RAD[n - 1], r1 = RAD[n];
+      for (var ti = 0; ti < tips.length; ti++) {
+        var tp = tips[ti], fork = n === 6 || (n >= 7 && n % 2 === 1 && rnd(tp.id, n, 11) < 1 / (PHI * PHI));
+        var p0 = polarPt(r0, tp.th), kids = [];
+        if (fork) {
+          var mid = (tp.lo + tp.hi) / 2, fa = (n === 6 ? 65 : 30 + 12 * rnd(tp.id, n, 12)) / DEG;
+          kids.push({ lo: tp.lo, hi: mid, k: -1 }, { lo: mid, hi: tp.hi, k: 1 });
+        } else kids.push({ lo: tp.lo, hi: tp.hi, k: 0 });
+        for (var ki = 0; ki < kids.length; ki++) {
+          var kd = kids[ki], w = kd.hi - kd.lo, target = (kd.lo + kd.hi) / 2 + (rnd(tp.id, n, 20 + ki) - 0.5) * 0.12 * w;
+          var p1 = polarPt(r1, target), L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+          var hd = tp.th + (kd.k ? kd.k * fa : 0), m0 = kd.k ? 0.75 * L : L;
+          var pts = hermite(p0[0], p0[1], Math.sin(hd) * m0, Math.cos(hd) * m0, p1[0], p1[1], Math.sin(target) * L, Math.cos(target) * L, Math.max(16, Math.ceil(L / 30)));
+          var child = { id: kd.k ? uid++ : tp.id, size: tp.size, th: target, lo: kd.lo, hi: kd.hi, endRing: tp.endRing, lin: tp.lin, alt: tp.alt };
+          var pc = addPiece(tp.size, pts, child.lin, n, null);
+          // bough slots (alternation carried along the lineage, through forks)
+          var meanLen = 0.5 * (r1 - r0), spacing = 0.7 * meanLen, total = 0, pp = pc.pts;
+          for (var q = 2; q < pp.length; q += 2) total += Math.hypot(pp[q] - pp[q - 2], pp[q + 1] - pp[q - 1]);
+          for (var sI = 0, s = spacing * rnd(child.id, n, 30 + ki); s < total; s += spacing, sI++) {
+            if (rnd(pc.id, sI, 31) >= 0.45) continue;
+            boughCands.push({ pi: pc.id, s: s, side: child.alt, ang: (30 + 10 * rnd(pc.id, sI, 32)) / DEG, len: meanLen * (0.7 + 0.6 * rnd(pc.id, sI, 33)), n: n,
+              lin: { lam: 300 + 150 * rnd(pc.id, sI, 34), ph: rnd(pc.id, sI, 35) * TAU } });
+            child.alt = -child.alt;
+          }
+          if (tp.size === 'minor' && n === tp.endRing) {
+            var ex = pp[pp.length - 2], ez = pp[pp.length - 1], dx = ex - pp[pp.length - 4], dz = ez - pp[pp.length - 3], dl = Math.hypot(dx, dz) || 1;
+            groves.push({ x: ex + dx / dl * 30, z: ez + dz / dl * 30, r: 20 + 10 * rnd(child.id, n, 40), name: '' });
+          } else next.push(child);
+        }
+      }
+      // sectors of ended minors are split between their neighbours
+      next.sort(function (a, b) { return ((a.th % TAU) + TAU) % TAU - ((b.th % TAU) + TAU) % TAU; });
+      for (var ni = 0; ni < next.length && next.length > 1; ni++) {
+        var A = next[ni], Bn = next[(ni + 1) % next.length], gap = ((Bn.lo - A.hi) % TAU + TAU) % TAU;
+        if (gap > 1e-9 && gap < Math.PI) { A.hi += gap / 2; Bn.lo -= gap / 2; }
+      }
+      tips = next;
+    }
+    if (progress) progress('Boughs');
+
+    // --- spatial grid of Branch segments ---
+    var grid = new Grid(200);
+    pieces.forEach(function (pc, i) { grid.addPiece(i, pc); });
+
+    function walkAt(pts, s) { // point + unit tangent at arclength s
+      var acc = 0;
+      for (var i = 2; i < pts.length; i += 2) {
+        var l = Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]);
+        if (acc + l >= s || i === pts.length - 2) { var t = l > 0 ? (s - acc) / l : 0; t = t > 1 ? 1 : t; var dx = (pts[i] - pts[i - 2]) / (l || 1), dz = (pts[i + 1] - pts[i - 1]) / (l || 1); return [pts[i - 2] + (pts[i] - pts[i - 2]) * t, pts[i - 1] + (pts[i + 1] - pts[i - 1]) * t, dx, dz]; }
+        acc += l;
+      }
+      return null;
+    }
+    // clip a polyline at its first contact with another piece of the allowed sizes; returns [pts, hit]
+    function clip(pts, parent, allowed, skipLen) {
+      var acc = 0;
+      for (var i = 2; i < pts.length; i += 2) {
+        var ax = pts[i - 2], az = pts[i - 1], bx = pts[i], bz = pts[i + 1], l = Math.hypot(bx - ax, bz - az);
+        var rr = Math.hypot(bx, bz);
+        if (rr > maxR) { var out0 = pts.slice(0, i); return [out0.length >= 4 ? out0 : pts.slice(0, 4), false]; }
+        if (acc + l > skipLen) {
+          var best = 2, cs = grid.cellsAround((ax + bx) / 2, (az + bz) / 2, l / 2 + 1);
+          for (var c = 0; c < cs.length; c++) {
+            var arr = cs[c];
+            for (var k = 0; k < arr.length; k += 2) {
+              var pi = arr[k]; if (pi === parent) continue; var pc = pieces[pi]; if (!allowed[pc.size]) continue;
+              var q = arr[k + 1], pp = pc.pts, tt = segInter(ax, az, bx, bz, pp[q], pp[q + 1], pp[q + 2], pp[q + 3]);
+              if (tt >= 0 && tt < best) best = tt;
+            }
+          }
+          if (best <= 1) { var out = pts.slice(0, i); out.push(ax + (bx - ax) * best, az + (bz - az) * best); return [out, true]; }
+        }
+        acc += l;
+      }
+      return [pts, false];
+    }
+
+    // --- Boughs and the lattice ---
+    var junctions = [], allowB = { major: 1, minor: 1, bough: 1 };
+    boughCands.forEach(function (bc) {
+      var par = pieces[bc.pi], at = walkAt(par.pts, bc.s); if (!at) return;
+      if (Math.hypot(at[0], at[1]) > maxR) return;
+      var ca = Math.cos(bc.ang * bc.side), sa = Math.sin(bc.ang * bc.side);
+      var dx = at[2] * ca + at[3] * sa, dz = -at[2] * sa + at[3] * ca; // rotate tangent
+      var ex = at[0] + dx * bc.len, ez = at[1] + dz * bc.len, rl = Math.hypot(ex, ez) || 1;
+      var odx = dx + 0.5 * ex / rl, odz = dz + 0.5 * ez / rl, ol = Math.hypot(odx, odz);
+      var raw = hermite(at[0], at[1], dx * bc.len, dz * bc.len, ex, ez, odx / ol * bc.len, odz / ol * bc.len, Math.max(10, Math.ceil(bc.len / 30)));
+      var res = clip(raw, bc.pi, allowB, 40);
+      if (res[0].length < 4) return;
+      if (res[1]) junctions.push([res[0][res[0].length - 2], res[0][res[0].length - 1]]);
+      var pc = addPiece('bough', res[0], bc.lin, bc.n, bc.pi); grid.addPiece(pc.id, pc);
+    });
+    if (progress) progress('Side branches');
+
+    // --- side branches and twigs ---
+    var mainCount = pieces.length, allowS = { major: 1, minor: 1, bough: 1 };
+    for (var pi = 0; pi < mainCount; pi++) {
+      var pc = pieces[pi]; if (pc.n < 6) continue;
+      var g = Math.pow(10, (pc.n - 6) / 19), spacing = 40 * g, pp = pc.pts, total = 0;
+      for (var q = 2; q < pp.length; q += 2) total += Math.hypot(pp[q] - pp[q - 2], pp[q + 1] - pp[q - 1]);
+      for (var sI = 0, s = spacing * rnd(pi, 1, 50); s < total; s += spacing, sI++) {
+        var roll = rnd(pi, sI, 51); if (roll >= 0.8) continue;
+        var at = walkAt(pp, s); if (!at || Math.hypot(at[0], at[1]) < RAD[5] + 20) continue;
+        var isSide = roll < 0.55, side = rnd(pi, sI, 52) < 0.5 ? 1 : -1, ang = (35 + 25 * rnd(pi, sI, 53)) / DEG * side;
+        var len = (87 + 88 * rnd(pi, sI, 54)) * g, ca = Math.cos(ang), sa = Math.sin(ang);
+        var dx = at[2] * ca + at[3] * sa, dz = -at[2] * sa + at[3] * ca;
+        var x0 = at[0] + dx * pc.w / 2, z0 = at[1] + dz * pc.w / 2, ex = x0 + dx * len, ez = z0 + dz * len;
+        var raw = hermite(x0, z0, dx * len, dz * len, ex, ez, (dx * 0.8 + at[2] * 0.2) * len, (dz * 0.8 + at[3] * 0.2) * len, Math.max(4, Math.ceil(len / 25)));
+        var res = clip(raw, pi, allowS, 5); if (res[0].length < 4) continue;
+        var lin = { lam: 120 + 80 * rnd(pi, sI, 55), ph: rnd(pi, sI, 56) * TAU };
+        var sp = addPiece(isSide ? 'side' : 'twig', res[0], lin, pc.n, pi);
+        if (isSide && rnd(pi, sI, 57) < 0.6) {
+          var at2 = walkAt(sp.pts, len * (0.4 + 0.4 * rnd(pi, sI, 58))); if (!at2) continue;
+          var a2 = -(35 + 25 * rnd(pi, sI, 59)) / DEG * side, c2 = Math.cos(a2), s2 = Math.sin(a2);
+          var dx2 = at2[2] * c2 + at2[3] * s2, dz2 = -at2[2] * s2 + at2[3] * c2, l2 = (87 + 88 * rnd(pi, sI, 60)) * g * 0.7;
+          var raw2 = hermite(at2[0], at2[1], dx2 * l2, dz2 * l2, at2[0] + dx2 * l2, at2[1] + dz2 * l2, dx2 * l2, dz2 * l2, Math.max(3, Math.ceil(l2 / 25)));
+          var res2 = clip(raw2, pi, allowS, 5); if (res2[0].length >= 4) addPiece('twig', res2[0], { lam: 150, ph: rnd(pi, sI, 61) * TAU }, pc.n, sp.id);
+        }
+      }
+    }
+    // fine grid of every piece for blocking checks
+    var fineGrid = new Grid(128);
+    pieces.forEach(function (p, i) { fineGrid.addPiece(i, p); });
+    function branchDist(x, z, r) {
+      var best = 1e9, cs = fineGrid.cellsAround(x, z, r);
+      for (var c = 0; c < cs.length; c++) {
+        var arr = cs[c];
+        for (var k = 0; k < arr.length; k += 2) {
+          var pc = pieces[arr[k]], q = arr[k + 1], pp = pc.pts, d = distSeg(x, z, pp[q], pp[q + 1], pp[q + 2], pp[q + 3]) - pc.w / 2;
+          if (d < best) best = d;
+        }
+      }
+      return best;
+    }
+    if (progress) progress('Ash Giants');
+
+    // --- Ash Giants (slots every 46 tiles, about one in three grown) ---
+    var giants = [], cultivated = [];
+    for (var gi = 0; gi < pieces.length; gi++) {
+      var gp = pieces[gi]; if (gp.size === 'twig') continue;
+      var gpts = gp.pts, tot = 0;
+      for (var q2 = 2; q2 < gpts.length; q2 += 2) tot += Math.hypot(gpts[q2] - gpts[q2 - 2], gpts[q2 + 1] - gpts[q2 - 1]);
+      for (var gs = 23, sl = 0; gs < tot; gs += 46, sl++) {
+        var rr = rnd(gi, sl, 70); var isCult = gp.size !== 'side' && rnd(gi, sl, 73) < 1 / 89;
+        if (rr >= 1 / 3 && !isCult) continue;
+        var at3 = walkAt(gpts, gs); if (!at3) continue;
+        var rad = isCult ? 6 + 2 * rnd(gi, sl, 71) : 2 + 2 * rnd(gi, sl, 71), sd2 = rnd(gi, sl, 72) < 0.5 ? 1 : -1, offd = gp.w / 2 + 4 + rad;
+        var gx = at3[0] - at3[3] * sd2 * offd, gz = at3[1] + at3[2] * sd2 * offd, gd = Math.hypot(gx, gz);
+        if (gd <= RAD[5] + 10 || gd > maxR) continue;
+        if (isCult) cultivated.push({ x: gx, z: gz, r: rad }); else giants.push(gx, gz, rad);
+      }
+    }
+    if (progress) progress('Trunk');
+
+    // --- Trunk tunnels (illustrative: the tunnel layout is not designed yet) ---
+    var st = C.chan(seed, 21), tunnels = [], halls = [];
+    [2, 3, 4].forEach(function (rn) {
+      var r = (RAD[rn - 1] + RAD[rn]) / 2, pts = [];
+      for (var i = 0; i <= 240; i++) { var a = i / 240 * TAU, w = (C.vn2(i / 9, rn * 7, st) - 0.5) * 30; pts.push((r + w) * Math.sin(a), (r + w) * Math.cos(a)); }
+      tunnels.push(pts);
+    });
+    var radCount = 21;
+    for (var ri = 0; ri < radCount; ri++) {
+      var a0 = off + (ri + 0.5) / radCount * TAU + (f3(ri, 1, 2, st) - 0.5) * 0.15, pts2 = [];
+      for (var step = 0; step <= 30; step++) { var rr2 = RAD[1] + 6 + (RAD[5] - RAD[1] - 12) * step / 30, aw = a0 + (C.vn2(step / 4, ri * 3, st) - 0.5) * 0.08; pts2.push(rr2 * Math.sin(aw), rr2 * Math.cos(aw)); }
+      tunnels.push(pts2);
+    }
+    for (var hi = 0; hi < 5; hi++) { var rn2 = 3 + Math.floor(f3(hi, 5, 1, st) * 3), r3 = (RAD[rn2 - 1] + RAD[rn2]) / 2, a3 = f3(hi, 5, 2, st) * TAU; halls.push({ x: r3 * Math.sin(a3), z: r3 * Math.cos(a3), r: 18 + 12 * f3(hi, 5, 3, st) }); }
+    if (progress) progress('Landmarks');
+
+    // --- Landmarks ---
+    var sl2 = C.chan(seed, 30), lm = [], BIO = C.BIOMES;
+    function lr(a, b, c) { return f3(a, b, c, sl2); }
+    function blocked(x, z, margin, allowWater) {
+      var d = Math.hypot(x, z); if (d <= RAD[5] + 25 || d > maxR - 15) return true;
+      var S = W.sample(x, z); if (S.zone !== 'land' || S.reg) return true;
+      if (!allowWater && S.biome.water) return true;
+      if (S.river || (S.nearRiver < 6)) return true;
+      if (branchDist(x, z, margin + 20) < margin) return true;
+      return S;
+    }
+    function okSpot(x, z, margin, allowWater, tries, jit, a, b) {
+      for (var t = 0; t < tries; t++) {
+        var px = x + (t ? (lr(a, b, 200 + t) - 0.5) * 2 * jit : 0), pz = z + (t ? (lr(a, b, 300 + t) - 0.5) * 2 * jit : 0);
+        var S = blocked(px, pz, margin, allowWater); if (S !== true) return S;
+      }
+      return null;
+    }
+    function add(kind, S, name, info, extra) {
+      var o = { k: kind, x: S.x, z: S.z, name: name || '', info: info || '', n: S.n, bi: S.biome ? S.biome.i : -1, terr: S.terr ? S.terr.t.name : '' };
+      if (extra) for (var e in extra) o[e] = extra[e];
+      lm.push(o); return o;
+    }
+    var span = Math.ceil(maxR / 250);
+    // points of interest: 250-tile jittered grid, at least 120 apart
+    for (var gx2 = -span; gx2 <= span; gx2++) for (var gz2 = -span; gz2 <= span; gz2++) {
+      var cx = gx2 * 250 + 125, cz = gz2 * 250 + 125, cd = Math.hypot(cx, cz); if (cd > maxR + 150 || cd < RAD[5]) continue;
+      var S = okSpot(cx + (lr(gx2, gz2, 1) - 0.5) * 130, cz + (lr(gx2, gz2, 2) - 0.5) * 130, 12, false, 3, 55, gx2, gz2);
+      if (!S) continue;
+      var bn = S.biome.name, w = [], bdist = branchDist(S.x, S.z, 90);
+      w.push(['camp', 0.2], ['shrine', 0.14], ['cache', 0.14], ['encounter', 0.2], ['statue', S.terr ? 0.18 : 0.08]);
+      if (S.biome.liq) w.push(['pool', 0.14]);
+      if (bdist < 60) w.push(['waypost', 0.6]);
+      if (S.cell.E > 0.7 || bn === 'Frostmark Glacier' || bn === 'Jotun Highlands') w.push(['forge', 0.09]);
+      var tot2 = 0; w.forEach(function (x) { tot2 += x[1]; }); var pick = lr(gx2, gz2, 3) * tot2, kind = w[0][0];
+      for (var wi = 0; wi < w.length; wi++) { pick -= w[wi][1]; if (pick <= 0) { kind = w[wi][0]; break; } }
+      var info = '';
+      if (kind === 'forge') info = S.cell.E > 0.7 ? 'Lightning-struck stone on high ground' : 'Hot-spring anvil';
+      if (kind === 'pool') info = S.biome.liq;
+      if (kind === 'statue' && S.terr) info = 'Marks the border of the ' + S.terr.t.name;
+      if (kind === 'waypost') info = 'Seat (rest and bind), fire, repair bench, water';
+      add(kind, S, (kind === 'statue' || kind === 'forge' || kind === 'waypost') ? C.placeName(seed, gx2 * 7 + 1, gz2 * 7 + 3, bn) : '', info, { g: [gx2, gz2] });
+    }
+    if (progress) progress('Dungeons');
+    // dungeon cells: 256 tiles, at most one entrance; Void Hollows on Void rims; delves in the Y 4000–4499 band
+    var dspan = Math.ceil(maxR / 256), dungeonCells = new Set();
+    var trads = W.trads, esoteric = trads.filter(function (t) { return t.rf >= 18; });
+    for (var dx2 = -dspan; dx2 < dspan; dx2++) for (var dz2 = -dspan; dz2 < dspan; dz2++) {
+      var ccx = dx2 * 256 + 128, ccz = dz2 * 256 + 128, ccd = Math.hypot(ccx, ccz); if (ccd > maxR || ccd < RAD[5]) continue;
+      var u = C.uOf(ccd), roll2 = lr(dx2, dz2, 90);
+      // rim check: a Void region within the cell's corners
+      var types = [W.sample(ccx - 110, ccz - 110), W.sample(ccx + 110, ccz - 110), W.sample(ccx - 110, ccz + 110), W.sample(ccx + 110, ccz + 110)];
+      var hasVoid = types.some(function (t) { return t.reg === 1 || t.reg === 4; }), hasLand = types.some(function (t) { return t.zone === 'land' && !t.reg; });
+      if (hasVoid && hasLand && lr(dx2, dz2, 91) < 0.25) {
+        var land = types.filter(function (t) { return t.zone === 'land' && !t.reg; })[0];
+        add('hollow', land, '', 'A rim fall here can land in stratum 1 instead of killing (15%)'); dungeonCells.add(dx2 + ',' + dz2); continue;
+      }
+      var p = Math.min(0.22, Math.max(0.04, 0.04 + 0.035 * (u - 5)));
+      if (roll2 < p) {
+        var S2 = okSpot(ccx + (lr(dx2, dz2, 92) - 0.5) * 200, ccz + (lr(dx2, dz2, 93) - 0.5) * 200, 14, false, 4, 70, dx2, dz2 + 500);
+        if (S2) {
+          var depth = W.maxRing >= 12 ? 15 : Math.round(36 - (Math.min(10, S2.n) - 6) * 2.75);
+          add('dungeon', S2, C.placeName(seed, dx2, dz2, S2.biome.name, 'dungeon'), 'Strata stack from Y 5000; max depth about ' + depth); dungeonCells.add(dx2 + ',' + dz2);
+        }
+      } else if (lr(dx2, dz2, 94) < (0.035 + 0.02)) {
+        var S3 = okSpot(ccx + (lr(dx2, dz2, 95) - 0.5) * 200, ccz + (lr(dx2, dz2, 96) - 0.5) * 200, 14, false, 3, 70, dx2, dz2 + 900);
+        if (S3) add('delve', S3, C.placeName(seed, dx2 + 3, dz2, S3.biome.name, 'dungeon'), (S3.terr ? 'Cave dwellings of the ' + S3.terr.t.name : 'Smugglers or the abandoned') + ' · Foyer, gatekeeper, token of passage · Y 4000–4499');
+      }
+    }
+    // envoy lodges of the esoteric traditions (hidden delves in rings 6–10)
+    esoteric.forEach(function (t, ei) {
+      for (var k2 = 0; k2 < 2; k2++) {
+        var uu = 5.3 + lr(ei, k2, 120) * (Math.min(10, maxRing) - 5.5), bb = (t.brg + (lr(ei, k2, 121) - 0.5) * 16) / DEG, dd = C.dOfU(uu);
+        var S4 = okSpot(dd * Math.sin(bb), dd * Math.cos(bb), 14, false, 6, 120, ei, k2 + 1200);
+        if (S4) add('lodge', S4, C.placeName(seed, ei, k2 + 77, S4.biome.name, 'dungeon'), 'Hidden lodge of the ' + t.name + ' (envoys and Expert trainers) · delve, Y 4000–4499');
+      }
+    });
+    // canopy holds: cultivated Ash Giants inside a territory, at most one per dungeon cell
+    var holdCells = new Set();
+    cultivated.forEach(function (cg, ci) {
+      var S5 = W.sample(cg.x, cg.z); if (S5.zone !== 'land' || S5.reg || !S5.terr) return;
+      var key = Math.floor(cg.x / 256) + ',' + Math.floor(cg.z / 256); if (holdCells.has(key)) return; holdCells.add(key);
+      add('canopy', S5, C.placeName(seed, ci, 991, S5.biome.name, 'settle'), 'Platforms on a cultivated Ash Giant (radius ' + cg.r.toFixed(1) + ' m) · ' + S5.terr.t.name + ' · Foyer, gatekeeper, token of passage · Y 4500–4999', { r: cg.r });
+    });
+    if (progress) progress('Settlements');
+    // district grid: 1,000 tiles — villages and outposts in territories, otherwise district landmarks
+    var span2 = Math.ceil(maxR / 1000), districts = [];
+    for (var ax = -span2; ax < span2; ax++) for (var az = -span2; az < span2; az++) {
+      var mx = ax * 1000 + 500, mz = az * 1000 + 500, md = Math.hypot(mx, mz); if (md > maxR + 400 || md < RAD[5] - 300) continue;
+      districts.push([ax, az]);
+      var S6 = okSpot(mx + (lr(ax, az, 140) - 0.5) * 600, mz + (lr(ax, az, 141) - 0.5) * 600, 30, false, 6, 300, ax, az + 3000); if (!S6) continue;
+      var massif = S6.biome.kind === 'm';
+      var rl = lr(ax, az, 142);
+      if (S6.terr && !massif) {
+        if (rl < 1 / (PHI * PHI * PHI)) {
+          var size = [3, 5, 8, 13][Math.floor(lr(ax, az, 143) * 4)];
+          add('village', S6, C.placeName(seed, ax, az, S6.biome.name, 'settle'), size + ' buildings round a hearth · ' + S6.terr.t.name, { size: size });
+        } else if (rl < 1 / (PHI * PHI * PHI) + (1 - 1 / (PHI * PHI * PHI)) / (PHI * PHI)) {
+          var bld = lr(ax, az, 144) < 0.5 ? 1 : 2, role = ['a watch', 'a trader', 'a trainer'][Math.floor(lr(ax, az, 145) * 3)];
+          add('outpost', S6, C.placeName(seed, ax + 9, az, S6.biome.name, 'settle'), bld + ' building' + (bld > 1 ? 's' : '') + ' · ' + role + ' of the ' + S6.terr.t.name, { occupied: true });
+        } else {
+          add('district', S6, C.placeName(seed, ax, az + 11, S6.biome.name), ['Ruined watchtower', 'Lone giant tree', 'Standing stones'][Math.floor(lr(ax, az, 146) * 3)]);
+        }
+      } else if (rl < 0.15 && !massif) {
+        add('outpost', S6, C.placeName(seed, ax + 9, az, S6.biome.name, 'settle'), 'Abandoned and looted', { occupied: false });
+      } else {
+        add('district', S6, C.placeName(seed, ax, az + 11, S6.biome.name), ['Ruined watchtower', 'Lone giant tree', 'Standing stones'][Math.floor(lr(ax, az, 146) * 3)]);
+      }
+    }
+    // biome cells (all of them, for names and cell landmarks)
+    var cells = [];
+    for (var beta = 0; 6 + 2 * beta <= maxRing; beta++) {
+      var B = W.band(beta);
+      for (var ia = B.ia0; ia <= B.ia1; ia++) for (var ib = 0; ib < B.M; ib++) {
+        var c = W.cell(beta, ia, ib); if (c.n > maxRing) continue;
+        c.name = C.placeName(seed, c.id, 17, BIO[c.bi].name); cells.push(c);
+      }
+    }
+    // cell landmarks + tradition seats (the most prominent cell-landmark site in each territory)
+    var seatsByTrad = {};
+    cells.forEach(function (c) {
+      var S7 = okSpot(c.x, c.z, 24, false, 6, 120, c.id, 4000); if (!S7) return;
+      c.lmS = S7;
+      if (S7.terr && BIO[c.bi].kind !== 'm') { var ts = seatsByTrad[S7.terr.t.id]; if (!ts || c.E > ts.E) seatsByTrad[S7.terr.t.id] = c; }
+    });
+    var seatCells = new Set();
+    trads.forEach(function (t) {
+      var c = seatsByTrad[t.id]; if (!c) return; seatCells.add(c.id);
+      var size = lr(c.id, 1, 150) < 0.5 ? 13 : 21;
+      add('seat', c.lmS, c.name, 'Seat of the ' + t.name + ' · ' + size + ' buildings · leaders and Expert trainers', { trad: t.name, size: size });
+    });
+    cells.forEach(function (c) {
+      if (!c.lmS || seatCells.has(c.id)) return;
+      add('cell', c.lmS, c.name, 'Cell landmark · ' + BIO[c.bi].name + (c.micro ? ' · microbiome: ' + BIO[c.bi].micro : ''));
+    });
+    // wonders: a handful per band, never the same one twice in a world
+    var WON = ['Fallen-star crater', 'Petrified Jotun', 'Giant Tablut board', "Saga's sunken hall", 'River falling into a Void'], used = {};
+    for (var b2 = 0; 6 + 2 * b2 <= maxRing; b2++) {
+      var count = 1 + (lr(b2, 0, 160) < 0.5 ? 1 : 0), bandCells = cells.filter(function (c) { return c.beta === b2 && c.lmS; });
+      for (var wn = 0; wn < count && bandCells.length; wn++) {
+        var choices = WON.filter(function (x) { return !used[x] && x !== 'River falling into a Void'; });
+        if (!choices.length) break;
+        var nm = choices[Math.floor(lr(b2, wn, 161) * choices.length)]; used[nm] = 1;
+        var cc = bandCells[Math.floor(lr(b2, wn, 162) * bandCells.length)];
+        var S8 = okSpot(cc.x + 180, cc.z - 140, 30, false, 8, 200, b2, wn + 5000); if (S8) add('wonder', S8, nm, 'Wonder · band ' + b2 + ' (rings ' + (6 + 2 * b2) + '–' + (7 + 2 * b2) + ')');
+      }
+    }
+    // a Void fall wonder where a Void exists
+    var hol = lm.filter(function (l) { return l.k === 'hollow'; });
+    if (hol.length) add('wonder', W.sample(hol[0].x, hol[0].z), 'River falling into a Void', 'Wonder · a seam river pours into the dark, its spray drifting up');
+    // groves get names
+    groves.forEach(function (gv, i) { gv.name = C.placeName(seed, i, 909, 'Birchwood', 'forest'); var S9 = W.sample(gv.x, gv.z); add('grove', S9.zone ? S9 : { x: gv.x, z: gv.z }, gv.name, 'Ash grove at a minor Branch tip · run-off pool, Ash Buds (plant for an Ashling)', { r: gv.r }); });
+
+    // repair coverage: every 1,000-tile district holds a place that repairs
+    var REPAIR = { waypost: 1, forge: 1, village: 1, seat: 1 };
+    var byDistrict = {};
+    lm.forEach(function (l) {
+      var key = Math.floor(l.x / 1000) + ',' + Math.floor(l.z / 1000);
+      (byDistrict[key] = byDistrict[key] || []).push(l);
+    });
+    var converted = 0;
+    districts.forEach(function (d2) {
+      var key = d2[0] + ',' + d2[1], list = byDistrict[key] || [];
+      if (list.some(function (l) { return REPAIR[l.k] || (l.k === 'outpost' && l.occupied); })) return;
+      var cx = d2[0] * 1000 + 500, cz = d2[1] * 1000 + 500, best = null, bd = 1e9;
+      list.forEach(function (l) { if (!l.g) return; var dd = Math.hypot(l.x - cx, l.z - cz); if (dd < bd) { bd = dd; best = l; } });
+      if (best) { best.k = 'waypost'; best.info = 'Seat (rest and bind), fire, repair bench, water · placed for repair coverage'; best.name = best.name || C.placeName(seed, d2[0], d2[1] + 33, BIO[best.bi] ? BIO[best.bi].name : ''); converted++; }
+    });
+    if (progress) progress('Roads');
+
+    // old roads: each cell landmark, seat and village joined to the nearest Branch
+    var roads = [];
+    lm.forEach(function (l, i) {
+      if (l.k !== 'cell' && l.k !== 'seat' && l.k !== 'village') return;
+      var best = null, bd = 1e9, cs = grid.cellsAround(l.x, l.z, 1400);
+      for (var c = 0; c < cs.length; c++) {
+        var arr = cs[c];
+        for (var k = 0; k < arr.length; k += 2) {
+          var pc = pieces[arr[k]]; if (pc.size === 'side' || pc.size === 'twig') continue;
+          var q = arr[k + 1], pp = pc.pts, dd = Math.hypot(pp[q] - l.x, pp[q + 1] - l.z);
+          if (dd < bd) { bd = dd; best = [pp[q], pp[q + 1]]; }
+        }
+      }
+      if (!best || bd > 1400) return;
+      var pts = [l.x, l.z], steps = Math.max(3, Math.ceil(bd / 60));
+      for (var s3 = 1; s3 < steps; s3++) {
+        var t3 = s3 / steps, wob = Math.sin(t3 * Math.PI) * (lr(i, s3, 180) - 0.5) * 50;
+        var nx = -(best[1] - l.z) / bd, nz = (best[0] - l.x) / bd;
+        pts.push(l.x + (best[0] - l.x) * t3 + nx * wob, l.z + (best[1] - l.z) * t3 + nz * wob);
+      }
+      pts.push(best[0], best[1]); roads.push({ pts: pts, bb: bbox(pts, 10) });
+    });
+
+    // territory labels
+    var terrLabels = [];
+    trads.forEach(function (t) {
+      var lo = Math.max(t.rf, 6), hi = Math.min(t.rt, maxRing); if (lo > hi) return;
+      var uu = (lo - 1 + hi) / 2, dd = C.dOfU(uu), bb = t.brg / DEG;
+      terrLabels.push({ t: t, x: dd * Math.sin(bb), z: dd * Math.cos(bb) });
+    });
+
+    return { pieces: pieces, groves: groves, giants: giants, cultivated: cultivated, tunnels: tunnels, halls: halls, junctions: junctions,
+      landmarks: lm, roads: roads, cells: cells, terrLabels: terrLabels, converted: converted, branchDist: branchDist };
+  }
+  return { generate: generate, WIDTH: WIDTH };
+})(AshCore);
+</script>
+<script>
+var TRADS_RAW = [["aetherites", "Aetherites", "n", 281, 13, 17, "the Mist fringe", "Biophysical conditions"], ["architects", "Reality Architects", "n", 288, 21, 25, "", "Power and Agency"], ["asphodia", "Asphodia", "s", 103, 8, 12, "", "Biological roots"], ["athanoti", "Athanoti", "n", 294, 14, 17, "", "Power and Agency"], ["augmenter", "Augmenter", "s", 113, 9, 13, "", "Creativity"], ["avrams", "Avrams", "n", 301, 6, 10, "", "Biological roots"], ["cartesian", "Cartesian Priesthood", "n", 308, 10, 14, "", "Midgard relics"], ["chao", "Chao", "s", 124, 12, 16, "", "Creativity"], ["cremati", "Cremati", "s", 134, 10, 14, "Muspel Ember Fields", "Biophysical conditions"], ["daemons", "Daemons", "n", 314, 7, 11, "", "Biological roots"], ["dzi", "Dzi", "s", 144, 12, 16, "the dwarven deeps", "Biophysical conditions"], ["exodus", "Exodus", "n", 321, 6, 12, "", "Political-Economic"], ["exotheist", "Exotheist", "n", 327, 22, 26, "", "Power and Agency"], ["faculty", "The Faculty", "n", 334, 10, 14, "", "Creativity"], ["forum", "The Forum", "n", 340, 6, 9, "", "Midgard relics"], ["gnostic", "Gnostic Priori", "s", 154, 18, 22, "", "Political-Economic"], ["goldendawn", "Golden Dawn", "n", 347, 8, 13, "", "Midgard relics"], ["isopsephy", "The Order of Isopsephy", "s", 165, 11, 15, "", "Midgard relics"], ["jumpers", "Jumpers", "n", 353, 11, 15, "", "Power and Agency"], ["katharos", "Katharos", "n", 0, 9, 13, "", "Biological roots"], ["koin", "Koin Brotherhood", "s", 175, 7, 12, "", "Political-Economic"], ["lycan", "Sons of Lycan", "n", 7, 11, 16, "", "Biological roots"], ["maza", "Maza", "s", 185, 8, 11, "Lindworm Fens", "Biophysical conditions"], ["mechanics", "The Mechanics", "s", 195, 13, 17, "", "Creativity"], ["metamorphs", "Metamorphs", "n", 13, 10, 15, "", "Biological roots"], ["oboroten", "Oboroten", "n", 20, 12, 16, "Frostmark Glacier", "Biological roots"], ["omnimuto", "Omnimuto", "n", 26, 18, 21, "", "Creativity"], ["palace", "Palace Walkers", "s", 206, 19, 23, "", "Creativity"], ["pythagoreans", "Pythagoreans", "n", 33, 7, 11, "", "Midgard relics"], ["qhats", "Q-Hats", "s", 216, 13, 17, "", "Power and Agency"], ["reason", "The Church of Reason", "n", 39, 8, 12, "", "Political-Economic"], ["sciria", "Sciria", "n", 46, 9, 13, "", "Political-Economic"], ["syn", "Syn", "s", 226, 6, 10, "", "Political-Economic"], ["taenarius", "Terra Taenarius", "s", 236, 9, 12, "near the ring-10 checkpoint dungeons", "Midgard relics"], ["taoist", "Taoist", "s", 247, 6, 9, "", "Midgard relics"], ["telos", "The Telos Group", "n", 52, 19, 24, "", "Power and Agency"], ["themema", "Thelema", "n", 59, 18, 22, "", "Power and Agency"], ["theosophers", "Community of Theosophers", "n", 66, 6, 10, "", "Midgard relics"], ["titan", "Titan Touched", "n", 72, 14, 17, "Jotun Highlands", "Biological roots"], ["yukti", "Yukti Karma", "n", 79, 12, 17, "", "Power and Agency"], ["zeros", "The Zeros", "s", 257, 20, 25, "the Void's edge", "Biophysical conditions"]];
+// ===== Ash world map page =====
+(function () {
+  'use strict';
+  var C = AshCore, RAD = C.RAD, BIO = C.BIOMES;
+  var TRADS = TRADS_RAW.map(function (r, i) { return { id: r[0], name: r[1], half: r[2], brg: r[3], rf: r[4], rt: r[5], home: r[6], driver: r[7], idx: i }; });
+  var $ = function (id) { return document.getElementById(id); };
+
+  var KINDS = {
+    seat: { label: 'Tradition seat', shape: 'star', col: '#ff9a3c', size: 9, max: 400, name: 1 },
+    wonder: { label: 'Wonder', shape: 'star', col: '#ffd94a', size: 9, max: 400, name: 1 },
+    village: { label: 'Village', shape: 'house', col: '#f0c27a', size: 7, max: 22, name: 1 },
+    canopy: { label: 'Canopy hold', shape: 'tri', col: '#9be36a', size: 6.5, max: 14, name: 1 },
+    lodge: { label: 'Hidden lodge (envoys)', shape: 'diamond', col: '#c58cff', size: 6.5, max: 40, name: 1 },
+    grove: { label: 'Ash grove', shape: 'circle', col: '#7fd36a', size: 6, max: 60, name: 1 },
+    outpost: { label: 'Outpost (1–2 buildings)', shape: 'square', col: '#d9a066', size: 5.5, max: 11, name: 1 },
+    delve: { label: 'Delve', shape: 'diamond', col: '#b0805a', size: 6, max: 11, name: 1 },
+    dungeon: { label: 'Dungeon entrance', shape: 'diamond', col: '#e0524a', size: 5.5, max: 11, name: 1 },
+    hollow: { label: 'Void Hollow', shape: 'diamond', col: '#8a5cff', size: 6, max: 60 },
+    cell: { label: 'Cell landmark', shape: 'tri', col: '#ece6d2', size: 5, max: 13, name: 1 },
+    district: { label: 'District landmark', shape: 'tri', col: '#a9a397', size: 4.5, max: 10, name: 1 },
+    waypost: { label: 'Waypost (repair)', shape: 'circle', col: '#4fc3c0', size: 4.5, max: 8, letter: 'W', name: 1 },
+    forge: { label: 'Natural forge (repair)', shape: 'circle', col: '#ff7a3a', size: 4.5, max: 8, letter: 'F', name: 1 },
+    statue: { label: 'Statue', shape: 'circle', col: '#c9c4b8', size: 4, max: 5, letter: 'S', name: 1 },
+    camp: { label: 'Camp', shape: 'circle', col: '#e3b34a', size: 3.5, max: 3.5, letter: 'C' },
+    encounter: { label: 'Encounter site', shape: 'circle', col: '#e86a5a', size: 3.5, max: 3.5, letter: '!' },
+    shrine: { label: 'Shrine', shape: 'circle', col: '#d8d0ff', size: 3.5, max: 3.5, letter: '+' },
+    cache: { label: 'Cache', shape: 'circle', col: '#c9a86a', size: 3.5, max: 3.5, letter: '$' },
+    pool: { label: 'Liquid pool', shape: 'circle', col: '#6ab0e8', size: 3.5, max: 3.5, letter: '~' }
+  };
+  var DRAW_ORDER = ['pool', 'cache', 'shrine', 'encounter', 'camp', 'statue', 'forge', 'waypost', 'district', 'cell', 'hollow', 'dungeon', 'delve', 'outpost', 'grove', 'lodge', 'canopy', 'village', 'wonder', 'seat'];
+  var LAYERS = [
+    ['hill', 'Terraced relief', 1, 'tile'], ['riv', 'Seam rivers', 1, 'tile'], ['vm', 'Void and Mist', 1, 'tile'], ['bord', 'Biome cell borders', 0, 'tile'],
+    ['ter', 'Tradition territories', 0, 'tile'], ['rings', 'Ring lines and labels', 1], ['branches', 'Branches', 1], ['bridges', 'Rainbow Bridges', 1],
+    ['giants', 'Ash Giants', 1], ['roads', 'Old roads', 1], ['tunnels', 'Trunk tunnels (illustrative)', 1], ['cellNames', 'Biome cell names', 1], ['lmNames', 'Landmark names', 1]
+  ];
+
+  var S = { seedStr: 'Yggdrasil', seed: 0, maxRing: 10, layers: {}, kinds: {}, hl: -1, cols: null };
+  LAYERS.forEach(function (l) { S.layers[l[0]] = !!l[2]; });
+  Object.keys(KINDS).forEach(function (k) { S.kinds[k] = true; });
+  var V = { cx: 0, cz: 0, mpp: 40, w: 800, h: 600, dpr: 1 };
+  var W = null, G = null, LMGRID = null, sel = null, hoverLm = -1, drawn = [];
+
+  // ---------- storage (optional) ----------
+  function store(k, v) { try { localStorage.setItem('ashmap.' + k, JSON.stringify(v)); } catch (e) { } }
+  function load(k) { try { var v = localStorage.getItem('ashmap.' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function hex2rgb(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function defaultCols() { return BIO.map(function (b) { return b.col; }); }
+  S.cols = load('cols') || defaultCols();
+  if (S.cols.length !== BIO.length) S.cols = defaultCols();
+  var savedLayers = load('layers'); if (savedLayers) for (var k in savedLayers) if (k in S.layers) S.layers[k] = savedLayers[k];
+
+  function seedNum(str) {
+    str = String(str).trim();
+    if (/^\d+$/.test(str) && +str < 4294967296) return +str >>> 0;
+    var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function terCol(i) { var hue = (C.h3(i, 7, 7, 99) % 360), s = 0.55, l = 0.55; var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((hue / 60) % 2 - 1)), m = l - c / 2, r, g, b;
+    if (hue < 60) { r = c; g = x; b = 0; } else if (hue < 120) { r = x; g = c; b = 0; } else if (hue < 180) { r = 0; g = c; b = x; } else if (hue < 240) { r = 0; g = x; b = c; } else if (hue < 300) { r = x; g = 0; b = c; } else { r = c; g = 0; b = x; }
+    return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)]; }
+  var TERCOLS = TRADS.map(function (t) { return terCol(t.idx + 1); });
+
+  // ---------- URL hash ----------
+  function readHash() {
+    var h = location.hash.replace(/^#/, ''); if (!h) return;
+    h.split('&').forEach(function (kv) {
+      var p = kv.split('='), k = p[0], v = decodeURIComponent(p[1] || '');
+      if (k === 'seed') S.seedStr = v; else if (k === 'ring') S.maxRing = Math.max(6, Math.min(12, +v || 10));
+      else if (k === 'x') V.cx = +v || 0; else if (k === 'z') V.cz = +v || 0; else if (k === 'm') V.mpp = Math.max(0.25, Math.min(400, +v || 40));
+    });
+  }
+  function linkFor(x, z, m) { return location.origin + location.pathname + '#seed=' + encodeURIComponent(S.seedStr) + '&ring=' + S.maxRing + '&x=' + Math.round(x) + '&z=' + Math.round(z) + '&m=' + (+m.toFixed(2)); }
+  var hashT = 0, lastHash = '';
+  function writeHash() { clearTimeout(hashT); hashT = setTimeout(function () { try { lastHash = '#seed=' + encodeURIComponent(S.seedStr) + '&ring=' + S.maxRing + '&x=' + Math.round(V.cx) + '&z=' + Math.round(V.cz) + '&m=' + (+V.mpp.toFixed(2)); history.replaceState(null, '', '#seed=' + encodeURIComponent(S.seedStr) + '&ring=' + S.maxRing + '&x=' + Math.round(V.cx) + '&z=' + Math.round(V.cz) + '&m=' + (+V.mpp.toFixed(2))); } catch (e) { } }, 250); }
+
+  // ---------- workers ----------
+  var workers = [], tileCache = new Map(), pending = new Map(), queue = [], genId = 0, tileUse = 0;
+  var NW = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 1));
+  var workerSrc = $('core-src').textContent + '\n;var W=null,O=null;onmessage=function(e){var m=e.data;if(m.type==="init"){W=new AshCore.World(m.seed,m.maxRing,m.trads);O=m.opts;return;}if(m.type==="opts"){O=m.opts;return;}if(m.type==="tile"){var buf=new Uint8ClampedArray(256*256*4);AshCore.renderTile(W,O,m.L,m.tx,m.ty,buf);postMessage({key:m.key,gen:m.gen,buf:buf},[buf.buffer]);}};';
+  var workerURL = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
+  var useWorkers = true;
+  try { for (var i = 0; i < NW; i++) { var wk = new Worker(workerURL); wk.busy = false; wk.onmessage = onTile; wk.onerror = function () { useWorkers = false; }; workers.push(wk); } } catch (e) { useWorkers = false; }
+  var localWorld = null;
+  function tileOpts() {
+    return { cols: S.cols.map(hex2rgb), mcols: S.cols.map(function (h) { var c = hex2rgb(h); return [Math.min(255, c[0] * 0.75 + 70), Math.min(255, c[1] * 0.75 + 60), Math.min(255, c[2] * 0.75 + 40)]; }),
+      hill: S.layers.hill, riv: S.layers.riv, vm: S.layers.vm, bord: S.layers.bord, ter: S.layers.ter, hl: S.hl, terCols: TERCOLS };
+  }
+  function resetTiles(reinit) {
+    genId++; tileCache.forEach(function (t) { if (t.bmp && t.bmp.close) t.bmp.close(); }); tileCache.clear(); pending.clear(); queue = [];
+    workers.forEach(function (w) { w.busy = false; w.postMessage(reinit ? { type: 'init', seed: S.seed, maxRing: S.maxRing, trads: TRADS, opts: tileOpts() } : { type: 'opts', opts: tileOpts() }); });
+    if (!useWorkers || !workers.length) localWorld = new C.World(S.seed, S.maxRing, TRADS);
+    requestDraw();
+  }
+  function onTile(e) {
+    var m = e.data, w = e.target; w.busy = false;
+    if (m.gen === genId) {
+      var id = new ImageData(m.buf, 256, 256);
+      var done = function (bmp) { if (m.gen !== genId) return; pending.delete(m.key); tileCache.set(m.key, { bmp: bmp, used: ++tileUse }); evict(); requestDraw(); };
+      if (window.createImageBitmap) createImageBitmap(id).then(done); else { var cv = document.createElement('canvas'); cv.width = cv.height = 256; cv.getContext('2d').putImageData(id, 0, 0); done(cv); }
+    } else pending.delete(m.key);
+    pump();
+  }
+  function evict() {
+    if (tileCache.size <= 420) return;
+    var arr = []; tileCache.forEach(function (v, k) { arr.push([v.used, k]); }); arr.sort(function (a, b) { return a[0] - b[0]; });
+    for (var i = 0; i < arr.length - 360; i++) { var t = tileCache.get(arr[i][1]); if (t.bmp && t.bmp.close) t.bmp.close(); tileCache.delete(arr[i][1]); }
+  }
+  function pump() {
+    queue.sort(function (a, b) { return a.p - b.p; });
+    if (useWorkers && workers.length) {
+      for (var i = 0; i < workers.length && queue.length; i++) {
+        var w = workers[i]; if (w.busy) continue;
+        var q = queue.shift(); if (tileCache.has(q.key) || pending.has(q.key)) { i--; continue; }
+        w.busy = true; pending.set(q.key, 1); w.postMessage({ type: 'tile', key: q.key, gen: genId, L: q.L, tx: q.tx, ty: q.ty });
+      }
+    } else if (queue.length) {
+      var q2 = queue.shift(), buf = new Uint8ClampedArray(256 * 256 * 4);
+      C.renderTile(localWorld, tileOpts(), q2.L, q2.tx, q2.ty, buf);
+      onTile({ data: { key: q2.key, gen: genId, buf: buf }, target: {} });
+    }
+    $('tiles').textContent = (pending.size + queue.length) ? 'Rendering ' + (pending.size + queue.length) + ' tiles…' : '';
+  }
+
+  // ---------- canvas ----------
+  var cv = $('map'), ctx = cv.getContext('2d'), raf = 0;
+  function resize() { var r = cv.parentNode.getBoundingClientRect(); V.dpr = window.devicePixelRatio || 1; V.w = r.width; V.h = r.height; cv.width = Math.round(r.width * V.dpr); cv.height = Math.round(r.height * V.dpr); cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px'; requestDraw(); }
+  function requestDraw() { if (!raf) raf = requestAnimationFrame(draw); }
+  function sx(x) { return (x - V.cx) / V.mpp + V.w / 2; }
+  function sy(z) { return V.h / 2 - (z - V.cz) / V.mpp; }
+  function wx(px) { return V.cx + (px - V.w / 2) * V.mpp; }
+  function wz(py) { return V.cz - (py - V.h / 2) * V.mpp; }
+  function inView(bb, pad) { pad = (pad || 0) * V.mpp; return !(bb[2] < V.x0 - pad || bb[0] > V.x1 + pad || bb[3] < V.z0 - pad || bb[1] > V.z1 + pad); }
+
+  function draw() {
+    raf = 0; if (!G) return;
+    V.x0 = wx(0); V.x1 = wx(V.w); V.z1 = wz(0); V.z0 = wz(V.h);
+    ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+    ctx.fillStyle = '#0b0c10'; ctx.fillRect(0, 0, V.w, V.h);
+    drawTiles();
+    var L = S.layers;
+    if (L.tunnels) drawTunnels();
+    if (L.roads) drawRoads();
+    if (L.rings) drawRings();
+    if (L.branches) drawBranches();
+    if (L.giants) drawGiants();
+    drawLandmarks();
+    if (L.ter) drawTerrLabels();
+    drawSelection();
+    writeHash();
+    $('scale').textContent = scaleText();
+  }
+  function scaleText() { var m = V.mpp * 100, nice = [1, 2, 5]; var p = Math.pow(10, Math.floor(Math.log10(m))), best = p; for (var i = 0; i < 3; i++) if (nice[i] * p <= m) best = nice[i] * p; var px = best / V.mpp; $('scalebar').style.width = px + 'px'; return best >= 1000 ? (best / 1000) + ' km' : best + ' m'; }
+
+  function drawTiles() {
+    var tdpr = Math.min(V.dpr, 1.5), L = Math.max(-2, Math.min(8, Math.ceil(Math.log2(V.mpp / tdpr)))), s = Math.pow(2, L), TS = 256 * s;
+    var tx0 = Math.floor(V.x0 / TS), tx1 = Math.floor(V.x1 / TS), ty0 = Math.floor(-V.z1 / TS), ty1 = Math.floor(-V.z0 / TS);
+    var maxR = RAD[S.maxRing] + TS * 0.8;
+    queue = [];
+    ctx.imageSmoothingEnabled = true;
+    for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) {
+      // skip tiles fully outside the world disc (drawn as background)
+      var nx = Math.max(tx * TS, Math.min(0, (tx + 1) * TS)), nz = Math.max(-(ty + 1) * TS, Math.min(0, -ty * TS));
+      if (Math.hypot(nx, nz) > maxR) continue;
+      var key = L + '/' + tx + '/' + ty, t = tileCache.get(key), X = sx(tx * TS), Y = sy(-ty * TS), size = TS / V.mpp;
+      if (t) { t.used = ++tileUse; ctx.drawImage(t.bmp, X, Y, size + 0.5, size + 0.5); continue; }
+      // fallback: a coarser cached tile, scaled
+      for (var up = 1; up <= 5; up++) {
+        var f = Math.pow(2, up), ptx = Math.floor(tx / f), pty = Math.floor(ty / f), pt = tileCache.get((L + up) + '/' + ptx + '/' + pty);
+        if (pt) { var sub = 256 / f; ctx.drawImage(pt.bmp, (tx - ptx * f) * sub, (ty - pty * f) * sub, sub, sub, X, Y, size + 0.5, size + 0.5); break; }
+      }
+      if (!pending.has(key)) { var cx = (tx + 0.5) * TS, cz = -(ty + 0.5) * TS; queue.push({ key: key, L: L, tx: tx, ty: ty, p: Math.hypot(sx(cx) - V.w / 2, sy(cz) - V.h / 2) }); }
+    }
+    // keep a coarse level warm for zooming out
+    if (L + 2 <= 8) {
+      var L2 = L + 2, TS2 = 256 * Math.pow(2, L2);
+      for (var ty2 = Math.floor(-V.z1 / TS2); ty2 <= Math.floor(-V.z0 / TS2); ty2++) for (var tx2 = Math.floor(V.x0 / TS2); tx2 <= Math.floor(V.x1 / TS2); tx2++) {
+        var k2 = L2 + '/' + tx2 + '/' + ty2; if (!tileCache.has(k2) && !pending.has(k2)) queue.push({ key: k2, L: L2, tx: tx2, ty: ty2, p: -1 });
+      }
+    }
+    pump();
+  }
+  function strokePath(pts, close) {
+    ctx.beginPath(); var lx = -1e9, ly = -1e9, first = true, n = pts.length;
+    for (var i = 0; i < n; i += 2) {
+      var X = sx(pts[i]), Y = sy(pts[i + 1]);
+      if (!first && i < n - 2 && Math.abs(X - lx) + Math.abs(Y - ly) < 1.5) continue;
+      if (first) { ctx.moveTo(X, Y); first = false; } else ctx.lineTo(X, Y); lx = X; ly = Y;
+    }
+    if (close) ctx.closePath(); ctx.stroke();
+  }
+  function drawRings() {
+    ctx.lineWidth = 1; ctx.font = '600 11px Georgia, serif'; ctx.textAlign = 'center';
+    for (var n = 1; n <= S.maxRing; n++) {
+      var r = RAD[n] / V.mpp; if (r < 3) continue;
+      var tier = n % 5 === 0; ctx.strokeStyle = tier ? 'rgba(255,205,140,0.55)' : 'rgba(255,220,170,0.25)'; ctx.lineWidth = tier ? 1.6 : 1;
+      ctx.beginPath(); ctx.arc(sx(0), sy(0), r, 0, Math.PI * 2); ctx.stroke();
+      var inner = RAD[n - 1] / V.mpp;
+      if (r - inner > 18 || n === S.maxRing) {
+        var ly = sy(0) - (r + inner) / 2; if (n === 1) ly = sy(0);
+        if (ly > -20 && ly < V.h + 20) { shadowText('Ring ' + n + (n <= 5 ? ' · Trunk' : '') + (tier ? ' · tier' : ''), sx(0), ly, 'rgba(255,228,190,0.85)'); }
+      }
+    }
+    if (S.layers.ter) { ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.moveTo(sx(-RAD[S.maxRing]), sy(0)); ctx.lineTo(sx(RAD[S.maxRing]), sy(0)); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  function shadowText(t, x, y, col) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); }
+  var RAINBOW = ['#d9473f', '#ee8a2e', '#efcf49', '#5bb65b', '#3f87d6', '#7a57c6'];
+  function drawBranches() {
+    var P = G.pieces, m = V.mpp;
+    var vis = { major: true, minor: true, bough: m < 80, side: m < 7, twig: m < 3.5 };
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ['twig', 'side', 'bough', 'minor', 'major'].forEach(function (size) {
+      if (!vis[size]) return;
+      for (var i = 0; i < P.length; i++) {
+        var p = P[i]; if (p.size !== size || !inView(p.bb, 4)) continue;
+        var wpx = p.w / m, minW = size === 'major' || size === 'minor' ? 2.4 : size === 'bough' ? 1.1 : 0.8;
+        if (wpx > 3) { ctx.strokeStyle = 'rgba(130,230,110,0.22)'; ctx.lineWidth = wpx + 3; strokePath(p.pts); }
+        ctx.strokeStyle = size === 'twig' ? '#5a4128' : '#6b4a2b'; ctx.lineWidth = Math.max(minW, wpx); strokePath(p.pts);
+        if (S.layers.bridges && wpx / 2 >= 1.6) {
+          var bw = wpx / 2;
+          for (var c = 0; c < 6; c++) { ctx.strokeStyle = RAINBOW[c]; ctx.globalAlpha = 0.85; ctx.lineWidth = bw * (1 - c / 6); strokePath(p.pts); }
+          ctx.globalAlpha = 1;
+        } else if (S.layers.bridges && (size === 'major' || size === 'minor') && wpx < 3.2) {
+          ctx.strokeStyle = 'rgba(255,226,140,0.95)'; ctx.lineWidth = Math.max(1, wpx * 0.35); strokePath(p.pts);
+        }
+      }
+    });
+    // groves
+    G.groves.forEach(function (g) {
+      if (m > 90 || !inView([g.x - g.r, g.z - g.r, g.x + g.r, g.z + g.r], 10)) return;
+      var r = Math.max(3, g.r / m); ctx.fillStyle = 'rgba(150,210,120,0.55)'; ctx.beginPath(); ctx.arc(sx(g.x), sy(g.z), r, 0, 7); ctx.fill();
+      ctx.fillStyle = '#4f9fd0'; ctx.beginPath(); ctx.arc(sx(g.x), sy(g.z), Math.max(1.2, r * 0.3), 0, 7); ctx.fill();
+    });
+  }
+  function drawGiants() {
+    var m = V.mpp;
+    if (m < 6) {
+      var gs = G.giants; ctx.fillStyle = '#2b361f'; ctx.strokeStyle = 'rgba(190,220,140,0.55)'; ctx.lineWidth = 1;
+      for (var i = 0; i < gs.length; i += 3) {
+        var x = gs[i], z = gs[i + 1]; if (x < V.x0 - 10 || x > V.x1 + 10 || z < V.z0 - 10 || z > V.z1 + 10) continue;
+        var r = Math.max(1.4, gs[i + 2] / m); ctx.beginPath(); ctx.arc(sx(x), sy(z), r, 0, 7); ctx.fill(); if (r > 2.5) ctx.stroke();
+      }
+    }
+    if (m < 30) {
+      G.cultivated.forEach(function (c) {
+        if (c.x < V.x0 - 20 || c.x > V.x1 + 20 || c.z < V.z0 - 20 || c.z > V.z1 + 20) return;
+        var r = Math.max(2.5, c.r / m); ctx.fillStyle = '#3c5a28'; ctx.strokeStyle = '#d6ec84'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(sx(c.x), sy(c.z), r, 0, 7); ctx.fill(); ctx.stroke();
+      });
+    }
+  }
+  function drawTunnels() {
+    if (V.mpp > 40) return;
+    ctx.strokeStyle = 'rgba(30,18,9,0.85)'; ctx.lineWidth = Math.max(1, 6 / V.mpp); ctx.lineCap = 'round';
+    G.tunnels.forEach(function (t) { strokePath(t); });
+    ctx.fillStyle = 'rgba(30,18,9,0.85)';
+    G.halls.forEach(function (h) { ctx.beginPath(); ctx.arc(sx(h.x), sy(h.z), Math.max(2, h.r / V.mpp), 0, 7); ctx.fill(); });
+  }
+  function drawRoads() {
+    if (V.mpp > 12) return;
+    ctx.strokeStyle = 'rgba(214,186,140,0.75)'; ctx.lineWidth = Math.max(1, 4 / V.mpp); ctx.setLineDash([4, 4]);
+    G.roads.forEach(function (r) { if (inView(r.bb)) strokePath(r.pts); });
+    ctx.setLineDash([]);
+  }
+  function shape(kind, X, Y, sz, col, letter, hi) {
+    ctx.fillStyle = col; ctx.strokeStyle = hi ? '#fff' : 'rgba(0,0,0,0.8)'; ctx.lineWidth = hi ? 2 : 1.2; ctx.beginPath();
+    if (kind === 'circle') ctx.arc(X, Y, sz, 0, 7);
+    else if (kind === 'square') ctx.rect(X - sz, Y - sz, sz * 2, sz * 2);
+    else if (kind === 'diamond') { ctx.moveTo(X, Y - sz * 1.25); ctx.lineTo(X + sz, Y); ctx.lineTo(X, Y + sz * 1.25); ctx.lineTo(X - sz, Y); ctx.closePath(); }
+    else if (kind === 'tri') { ctx.moveTo(X, Y - sz * 1.2); ctx.lineTo(X + sz, Y + sz * 0.8); ctx.lineTo(X - sz, Y + sz * 0.8); ctx.closePath(); }
+    else if (kind === 'house') { ctx.moveTo(X - sz, Y + sz * 0.8); ctx.lineTo(X - sz, Y - sz * 0.1); ctx.lineTo(X, Y - sz * 1.1); ctx.lineTo(X + sz, Y - sz * 0.1); ctx.lineTo(X + sz, Y + sz * 0.8); ctx.closePath(); }
+    else if (kind === 'star') { for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? sz * 0.45 : sz * 1.15; ctx.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r); } ctx.closePath(); }
+    ctx.fill(); ctx.stroke();
+    if (letter && sz >= 5.5) { ctx.fillStyle = '#111'; ctx.font = 'bold ' + Math.round(sz * 1.3) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(letter, X, Y + 0.5); ctx.textBaseline = 'alphabetic'; }
+  }
+  function drawLandmarks() {
+    var m = V.mpp, LM = G.landmarks, labels = [], rects = [];
+    drawn = [];
+    var ids = LMGRID.query(V.x0, V.z0, V.x1, V.z1, 40 * m);
+    var byKind = {}; ids.forEach(function (i) { var l = LM[i]; (byKind[l.k] = byKind[l.k] || []).push(i); });
+    DRAW_ORDER.forEach(function (k) {
+      var K = KINDS[k]; if (!S.kinds[k] || m > K.max || !byKind[k]) return;
+      var boost = Math.min(1.6, Math.max(1, Math.log2(K.max / m + 1) * 0.6 + 0.7));
+      byKind[k].forEach(function (i) {
+        var l = LM[i], X = sx(l.x), Y = sy(l.z); if (X < -20 || Y < -20 || X > V.w + 20 || Y > V.h + 20) return;
+        var sz = K.size * boost; shape(K.shape, X, Y, sz, K.col, K.letter, i === hoverLm || (sel && sel.lm === i));
+        drawn.push([i, X, Y, sz]);
+        if (S.layers.lmNames && K.name && l.name && (m < K.max / 3 || k === 'seat' || k === 'wonder') && !(k === 'cell' && S.layers.cellNames)) labels.push([k === 'seat' ? l.trad : l.name, X, Y + sz + 11, k === 'seat' || k === 'wonder' || k === 'village' ? 1 : 0]);
+      });
+    });
+    // biome cell names
+    if (S.layers.cellNames && m < 9 && m > 0.5) {
+      ctx.font = 'italic 11px Georgia, serif';
+      G.cells.forEach(function (c) {
+        if (c.x < V.x0 || c.x > V.x1 || c.z < V.z0 || c.z > V.z1) return;
+        labels.push([c.name, sx(c.x), sy(c.z) - 9, 2]);
+      });
+    }
+    labels.sort(function (a, b) { return b[3] === 1 ? 1 : -1; });
+    labels.forEach(function (lb) {
+      ctx.font = lb[3] === 1 ? '600 12px Georgia, serif' : lb[3] === 2 ? 'italic 11px Georgia, serif' : '11px Georgia, serif';
+      var w = ctx.measureText(lb[0]).width, r = [lb[1] - w / 2 - 2, lb[2] - 11, lb[1] + w / 2 + 2, lb[2] + 3];
+      for (var j = 0; j < rects.length; j++) { var q = rects[j]; if (r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]) return; }
+      rects.push(r); ctx.textAlign = 'center';
+      shadowText(lb[0], lb[1], lb[2], lb[3] === 1 ? '#ffe2b0' : lb[3] === 2 ? 'rgba(255,255,255,0.8)' : '#f2ead8');
+    });
+  }
+  function drawTerrLabels() {
+    if (V.mpp < 6) return;
+    ctx.font = '700 13px Georgia, serif'; ctx.textAlign = 'center';
+    G.terrLabels.forEach(function (tl) {
+      var c = TERCOLS[tl.t.idx], X = sx(tl.x), Y = sy(tl.z);
+      if (X < -100 || X > V.w + 100 || Y < -20 || Y > V.h + 20) return;
+      shadowText(tl.t.name.toUpperCase(), X, Y, 'rgb(' + Math.min(255, c[0] + 60) + ',' + Math.min(255, c[1] + 60) + ',' + Math.min(255, c[2] + 60) + ')');
+    });
+  }
+  function drawSelection() {
+    if (!sel) return; var X = sx(sel.x), Y = sy(sel.z);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, 10, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X - 15, Y); ctx.lineTo(X - 6, Y); ctx.moveTo(X + 6, Y); ctx.lineTo(X + 15, Y); ctx.moveTo(X, Y - 15); ctx.lineTo(X, Y - 6); ctx.moveTo(X, Y + 6); ctx.lineTo(X, Y + 15); ctx.stroke();
+  }
+
+  // ---------- landmark grid ----------
+  function LmGrid(list) {
+    this.c = 500; this.m = new Map(); var self = this;
+    list.forEach(function (l, i) { var k = Math.floor(l.x / self.c) * 100003 + Math.floor(l.z / self.c), a = self.m.get(k); if (!a) { a = []; self.m.set(k, a); } a.push(i); });
+  }
+  LmGrid.prototype.query = function (x0, z0, x1, z1, pad) {
+    var c = this.c, out = [], gx0 = Math.floor((x0 - pad) / c), gx1 = Math.floor((x1 + pad) / c), gz0 = Math.floor((z0 - pad) / c), gz1 = Math.floor((z1 + pad) / c);
+    if ((gx1 - gx0) * (gz1 - gz0) > 40000) { var all = []; this.m.forEach(function (a) { all.push.apply(all, a); }); return all; }
+    for (var gx = gx0; gx <= gx1; gx++) for (var gz = gz0; gz <= gz1; gz++) { var a = this.m.get(gx * 100003 + gz); if (a) for (var i = 0; i < a.length; i++) out.push(a[i]); }
+    return out;
+  };
+
+  // ---------- info ----------
+  function fmt(n) { return Math.round(n).toLocaleString('en-GB'); }
+  function describe(x, z) {
+    var s = W.sample(x, z), rows = [];
+    rows.push(['X (east) · Z (north)', fmt(x) + ' · ' + fmt(z) + ' m']);
+    rows.push(['Bearing · distance', Math.round(s.brg) + '° · ' + (s.d >= 1000 ? (s.d / 1000).toFixed(2) + ' km' : fmt(s.d) + ' m')]);
+    if (s.zone === 'outside') { rows.push(['Ring', 'beyond ring ' + S.maxRing + ' (not generated)']); return rows; }
+    rows.push(['Ring · u', s.n + ' · ' + s.u.toFixed(2) + '  (tier ' + Math.ceil(s.n / 5) + ')']);
+    if (s.zone === 'core') { rows.push(['Zone', 'Trunk core (solid, ring 1)']); return rows; }
+    if (s.zone === 'trunk') { rows.push(['Zone', 'Trunk wood, rings 2–5 (tunnels only)']); return rows; }
+    rows.push(['Band', s.beta + ' (rings ' + (6 + 2 * s.beta) + '–' + (7 + 2 * s.beta) + ')']);
+    if (s.reg === 1 || s.reg === 4) { rows.push(['Region', s.reg === 4 ? 'Void rim (falls may land in a Hollow)' : 'Void: no terrain, falling kills after 3 s']); return rows; }
+    if (s.reg === 2) rows.push(['Region', 'Mist: floating flora and fauna, levitation only']);
+    rows.push(['Biome', s.biome.name + (s.inMicro ? ' · microbiome: ' + s.biome.micro : '')]);
+    rows.push(['Cell', (s.cell.name || C.placeName(S.seed, s.cell.id, 17, s.biome.name)) + ' · T ' + Math.round(s.cell.T * 100) + ' M ' + Math.round(s.cell.M * 100) + ' elev ' + Math.round(s.cell.E * 100)]);
+    if (s.biome.liq) rows.push(['Liquid', s.biome.liq]);
+    if (s.river) rows.push(['Water', 'Seam river (' + Math.round(s.riverHW * 2) + ' m wide)']);
+    var bd = G.branchDist(x, z, 60); if (bd < 0) rows.push(['On', 'a Branch (Rainbow Bridge)']); else if (bd < 60) rows.push(['Branch', Math.round(bd) + ' m away']);
+    rows.push(['Half · territory', (z >= 0 ? 'North' : 'South') + ' · ' + (s.terr ? s.terr.t.name : 'unclaimed')]);
+    return rows;
+  }
+  function rowsHTML(rows) { return rows.map(function (r) { return '<div class="row"><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join(''); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function select(x, z, lmIdx) {
+    var lm = lmIdx != null && lmIdx >= 0 ? G.landmarks[lmIdx] : null;
+    if (lm) { x = lm.x; z = lm.z; }
+    sel = { x: x, z: z, lm: lm ? lmIdx : -1 };
+    var h = '';
+    if (lm) {
+      var K = KINDS[lm.k];
+      h += '<div class="selname">' + esc(lm.name || K.label) + '</div><div class="selkind" style="color:' + K.col + '">' + K.label + '</div>';
+      if (lm.info) h += '<div class="selinfo">' + esc(lm.info) + '</div>';
+    } else h += '<div class="selname">Location</div>';
+    h += rowsHTML(describe(x, z));
+    h += '<div class="btnrow"><button id="copySel">Copy link to here</button><button id="clearSel">Clear</button></div>';
+    $('sel').innerHTML = h; $('sel').style.display = 'block';
+    $('copySel').onclick = function () { copy(linkFor(x, z, Math.min(V.mpp, 4)), this); };
+    $('clearSel').onclick = function () { sel = null; $('sel').style.display = 'none'; requestDraw(); };
+    requestDraw();
+  }
+  function copy(text, btn) {
+    var ok = function () { var t = btn.textContent; btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = t; }, 1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, function () { prompt('Copy this link:', text); });
+    else prompt('Copy this link:', text);
+  }
+  function flyTo(x, z, m) { V.cx = x; V.cz = z; if (m) V.mpp = m; requestDraw(); }
+
+  // ---------- input ----------
+  var pointers = new Map(), dragMoved = false, pinch = null;
+  cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.offsetX, e.offsetY]); dragMoved = false; if (pointers.size === 2) { var p = Array.from(pointers.values()); pinch = { d: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]), mpp: V.mpp }; } });
+  cv.addEventListener('pointermove', function (e) {
+    var prev = pointers.get(e.pointerId);
+    if (prev) {
+      if (pointers.size === 1) { var dx = e.offsetX - prev[0], dy = e.offsetY - prev[1]; if (Math.abs(dx) + Math.abs(dy) > 0) { if (Math.abs(dx) + Math.abs(dy) > 2) dragMoved = true; V.cx -= dx * V.mpp; V.cz += dy * V.mpp; requestDraw(); } }
+      pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
+      if (pointers.size === 2 && pinch) { var p = Array.from(pointers.values()), d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); if (d > 0) { V.mpp = clampM(pinch.mpp * pinch.d / d); dragMoved = true; requestDraw(); } }
+      return;
+    }
+    hover(e.offsetX, e.offsetY);
+  });
+  function endPtr(e) {
+    var had = pointers.has(e.pointerId); pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null;
+    if (had && !dragMoved && e.type === 'pointerup') { var hit = hitLm(e.offsetX, e.offsetY); select(wx(e.offsetX), wz(e.offsetY), hit); }
+  }
+  cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+  cv.addEventListener('pointerleave', function () { $('hover').innerHTML = ''; $('tip').style.display = 'none'; });
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.pow(1.0018, e.deltaY * (e.deltaMode === 1 ? 33 : 1))); }, { passive: false });
+  function clampM(m) { return Math.max(0.25, Math.min(400, m)); }
+  function zoomAt(px, py, f) { var x = wx(px), z = wz(py); V.mpp = clampM(V.mpp * f); V.cx = x - (px - V.w / 2) * V.mpp; V.cz = z + (py - V.h / 2) * V.mpp; requestDraw(); }
+  function hitLm(px, py) { var best = -1, bd = 1e9; for (var i = 0; i < drawn.length; i++) { var d = Math.hypot(drawn[i][1] - px, drawn[i][2] - py); if (d < Math.max(8, drawn[i][3] + 3) && d < bd) { bd = d; best = drawn[i][0]; } } return best; }
+  var hoverT = 0;
+  function hover(px, py) {
+    var hit = hitLm(px, py); if (hit !== hoverLm) { hoverLm = hit; requestDraw(); }
+    var tip = $('tip');
+    if (hit >= 0) { var l = G.landmarks[hit]; tip.innerHTML = '<b>' + esc(l.name || KINDS[l.k].label) + '</b><br>' + KINDS[l.k].label; tip.style.left = (px + 14) + 'px'; tip.style.top = (py + 10) + 'px'; tip.style.display = 'block'; }
+    else tip.style.display = 'none';
+    clearTimeout(hoverT); hoverT = setTimeout(function () { $('hover').innerHTML = rowsHTML(describe(wx(px), wz(py))); }, 30);
+  }
+  window.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT') return;
+    var step = 120 * V.mpp;
+    if (e.key === '+' || e.key === '=') zoomAt(V.w / 2, V.h / 2, 1 / 1.5); else if (e.key === '-' || e.key === '_') zoomAt(V.w / 2, V.h / 2, 1.5);
+    else if (e.key === 'ArrowLeft') { V.cx -= step; requestDraw(); } else if (e.key === 'ArrowRight') { V.cx += step; requestDraw(); }
+    else if (e.key === 'ArrowUp') { V.cz += step; requestDraw(); } else if (e.key === 'ArrowDown') { V.cz -= step; requestDraw(); }
+  });
+  $('zin').onclick = function () { zoomAt(V.w / 2, V.h / 2, 1 / 1.6); };
+  $('zout').onclick = function () { zoomAt(V.w / 2, V.h / 2, 1.6); };
+  $('zhome').onclick = function () { fit(); };
+  $('share').onclick = function () { copy(linkFor(V.cx, V.cz, V.mpp), this); };
+  function fit() { V.cx = 0; V.cz = 0; V.mpp = clampM(RAD[S.maxRing] * 2.1 / Math.min(V.w, V.h)); requestDraw(); }
+
+  // ---------- panel ----------
+  function buildPanel() {
+    var lh = '';
+    LAYERS.forEach(function (l) { lh += '<label class="chk"><input type="checkbox" data-layer="' + l[0] + '"' + (S.layers[l[0]] ? ' checked' : '') + '> ' + l[1] + '</label>'; });
+    $('layers').innerHTML = lh;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-layer]'), function (el) {
+      el.onchange = function () { var k = el.getAttribute('data-layer'); S.layers[k] = el.checked; store('layers', S.layers); var def = LAYERS.filter(function (l) { return l[0] === k; })[0]; if (def[3] === 'tile') resetTiles(false); else requestDraw(); };
+    });
+  }
+  function buildKinds() {
+    var cnt = {}; G.landmarks.forEach(function (l) { cnt[l.k] = (cnt[l.k] || 0) + 1; });
+    var h = '';
+    DRAW_ORDER.slice().reverse().forEach(function (k) {
+      var K = KINDS[k]; if (!cnt[k]) return;
+      h += '<label class="chk kind"><input type="checkbox" data-kind="' + k + '"' + (S.kinds[k] ? ' checked' : '') + '><canvas width="18" height="18" data-icon="' + k + '"></canvas>' + K.label + '<span class="cnt">' + cnt[k].toLocaleString('en-GB') + '</span></label>';
+    });
+    $('kinds').innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-icon]'), function (c) {
+      var k = c.getAttribute('data-icon'), K = KINDS[k], x = c.getContext('2d'), save = ctx; ctx = x; shape(K.shape, 9, 9.5, Math.min(6, K.size * 0.8), K.col, null); ctx = save;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-kind]'), function (el) { el.onchange = function () { S.kinds[el.getAttribute('data-kind')] = el.checked; requestDraw(); }; });
+  }
+  function buildLegend() {
+    var cnt = {}; G.cells.forEach(function (c) { cnt[c.bi] = (cnt[c.bi] || 0) + 1; });
+    var h = '';
+    BIO.forEach(function (b, i) {
+      if (b.un > S.maxRing) return;
+      h += '<div class="bio' + (S.hl === i ? ' on' : '') + '" data-bio="' + i + '"><input type="color" value="' + S.cols[i] + '" data-col="' + i + '"><span class="bname">' + esc(b.name) + '</span><span class="cnt">' + (b.kind === 'm' ? 'mountain · ' : '') + 'rings ' + b.un + '–' + b.fa + ' · ' + (cnt[i] || 0) + '</span></div>';
+    });
+    $('legend').innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-col]'), function (el) {
+      el.oninput = function () { S.cols[+el.getAttribute('data-col')] = el.value; store('cols', S.cols); clearTimeout(el._t); el._t = setTimeout(function () { resetTiles(false); }, 200); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.bname'), function (el) {
+      el.onclick = function () { var i = +el.parentNode.getAttribute('data-bio'); S.hl = S.hl === i ? -1 : i; buildLegend(); resetTiles(false); };
+    });
+  }
+  $('resetCols').onclick = function () { S.cols = defaultCols(); store('cols', null); buildLegend(); resetTiles(false); };
+  $('search').oninput = function () {
+    var q = this.value.trim().toLowerCase(), out = '';
+    if (q.length < 2) { $('results').innerHTML = ''; return; }
+    var res = [];
+    G.landmarks.forEach(function (l, i) { if (!l.name) return; if (l.name.toLowerCase().indexOf(q) >= 0 || (l.terr && l.terr.toLowerCase().indexOf(q) >= 0 && (l.k === 'seat' || l.k === 'village'))) res.push(i); });
+    var rank = { seat: 0, wonder: 1, village: 2, canopy: 3, lodge: 3, grove: 4, outpost: 5, dungeon: 6, delve: 6, cell: 7 };
+    res.sort(function (a, b) { return (rank[G.landmarks[a].k] == null ? 9 : rank[G.landmarks[a].k]) - (rank[G.landmarks[b].k] == null ? 9 : rank[G.landmarks[b].k]); });
+    res.slice(0, 14).forEach(function (i) { var l = G.landmarks[i]; out += '<div class="res" data-i="' + i + '"><b>' + esc(l.name) + '</b> <span>' + KINDS[l.k].label + ' · ring ' + l.n + '</span></div>'; });
+    $('results').innerHTML = out || '<div class="res none">No matches</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('.res[data-i]'), function (el) { el.onclick = function () { var i = +el.getAttribute('data-i'), l = G.landmarks[i]; flyTo(l.x, l.z, Math.min(V.mpp, KINDS[l.k].max / 3, 4)); select(l.x, l.z, i); }; });
+  };
+  $('goBtn').onclick = function () { var x = parseFloat($('gx').value), z = parseFloat($('gz').value); if (isFinite(x) && isFinite(z)) { flyTo(x, z, Math.min(V.mpp, 4)); select(x, z, -1); } };
+  $('seedBtn').onclick = function () { S.seedStr = $('seed').value.trim() || 'Yggdrasil'; S.maxRing = +$('ring').value; sel = null; $('sel').style.display = 'none'; regen(true); };
+  $('seed').onkeydown = function (e) { if (e.key === 'Enter') $('seedBtn').click(); };
+  $('dice').onclick = function () { var w = ['Ask', 'Embla', 'Hvergelmir', 'Ratatoskr', 'Nidhogg', 'Urd', 'Skuld', 'Verdandi', 'Mimir', 'Hel', 'Bifrost', 'Sleipnir']; $('seed').value = w[Math.floor(Math.random() * w.length)] + Math.floor(Math.random() * 10000); $('seedBtn').click(); };
+  $('ring').onchange = function () { $('seedBtn').click(); };
+
+  function regen(refit) {
+    $('busy').style.display = 'flex';
+    setTimeout(function () {
+      var t0 = performance.now();
+      S.seed = seedNum(S.seedStr);
+      W = new C.World(S.seed, S.maxRing, TRADS);
+      G = AshGen.generate(W);
+      LMGRID = new LmGrid(G.landmarks);
+      $('seed').value = S.seedStr; $('ring').value = S.maxRing;
+      $('seedinfo').textContent = 'Seed number ' + S.seed + ' · ' + G.landmarks.length.toLocaleString('en-GB') + ' landmarks · ' + G.cells.length.toLocaleString('en-GB') + ' biome cells · generated in ' + Math.round(performance.now() - t0) + ' ms';
+      buildKinds(); buildLegend();
+      resetTiles(true);
+      if (refit) fit();
+      $('busy').style.display = 'none';
+      requestDraw();
+    }, 30);
+  }
+
+  // ---------- start ----------
+  readHash();
+  var hadView = /[#&]x=/.test(location.hash);
+  buildPanel();
+  window.addEventListener('resize', resize);
+  resize();
+  regen(!hadView);
+  lastHash = location.hash;
+  window.addEventListener('hashchange', function () {
+    var h = location.hash; if (h === lastHash) return;
+    var oldSeed = S.seedStr, oldRing = S.maxRing; readHash();
+    if (S.seedStr !== oldSeed || S.maxRing !== oldRing) regen(!/[#&]x=/.test(h)); else requestDraw();
+  });
+  $('panelToggle').onclick = function () { document.body.classList.toggle('nopanel'); setTimeout(resize, 50); };
+  window.AshMap = { S: S, V: V, get G() { return G; }, get W() { return W; }, flyTo: flyTo, select: select, tiles: function () { return { cached: tileCache.size, pending: pending.size, queued: queue.length }; } };
+})();
+</script>
+</body>
+</html>
